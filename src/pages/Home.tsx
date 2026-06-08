@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Shuffle, Sun, Moon, X, Share2 } from 'lucide-react';
 import { NameInput } from '@/components/NameInput';
 import { GroupSettings } from '@/components/GroupSettings';
@@ -33,6 +33,8 @@ export default function Home() {
     sameGroupRules: [],
   });
   const [isFromShare, setIsFromShare] = useState(false);
+  const [checkInMode, setCheckInMode] = useState(false);
+  const [checkedInMembers, setCheckedInMembers] = useState<string[]>([]);
 
   useEffect(() => {
     setHistory(getHistory());
@@ -72,17 +74,69 @@ export default function Home() {
     setMembers(uniqueNames);
   }, [nameInput]);
 
-  const handleStartDraw = () => {
-    if (members.length < 2 || groupSize < 1) return;
+  useEffect(() => {
+    setCheckedInMembers((prev) =>
+      prev.filter((m) => members.includes(m))
+    );
+  }, [members]);
 
-    const feasibility = checkConstraintsFeasibility(members, groupSize, constraints);
+  const activeMembers = useMemo(() => {
+    if (checkInMode) {
+      return checkedInMembers;
+    }
+    return members;
+  }, [checkInMode, checkedInMembers, members]);
+
+  const activeConstraints = useMemo(() => {
+    if (!checkInMode) return constraints;
+
+    const activeSet = new Set(activeMembers);
+
+    const filteredMutexRules = constraints.mutexRules.filter((rule) =>
+      rule.members.every((m) => activeSet.has(m))
+    );
+
+    const filteredSameGroupRules = constraints.sameGroupRules.filter((rule) =>
+      rule.members.every((m) => activeSet.has(m))
+    );
+
+    return {
+      mutexRules: filteredMutexRules,
+      sameGroupRules: filteredSameGroupRules,
+    };
+  }, [checkInMode, activeMembers, constraints]);
+
+  const handleToggleCheckIn = (member: string) => {
+    setCheckedInMembers((prev) =>
+      prev.includes(member)
+        ? prev.filter((m) => m !== member)
+        : [...prev, member]
+    );
+  };
+
+  const handleCheckInAll = () => {
+    setCheckedInMembers([...members]);
+  };
+
+  const handleClearCheckIn = () => {
+    setCheckedInMembers([]);
+  };
+
+  const handleCheckInModeChange = (enabled: boolean) => {
+    setCheckInMode(enabled);
+  };
+
+  const handleStartDraw = () => {
+    if (activeMembers.length < 2 || groupSize < 1) return;
+
+    const feasibility = checkConstraintsFeasibility(activeMembers, groupSize, activeConstraints);
     if (!feasibility.feasible) {
       alert(`约束规则不可行：${feasibility.reason}`);
       return;
     }
 
     if (drawMode === 'single') {
-      const result = groupMembersWithConstraints(members, groupSize, constraints);
+      const result = groupMembersWithConstraints(activeMembers, groupSize, activeConstraints);
       if (!result.success && result.attempts > 0) {
         alert(`经过 ${result.attempts} 次尝试仍未找到满足所有约束的分组方案，请检查约束是否过于严格或减少约束数量`);
       }
@@ -90,7 +144,7 @@ export default function Home() {
       setMultiRoundResult(null);
       setIsDrawing(true);
     } else {
-      const { rounds, allSuccess } = generateMultipleRounds(members, groupSize, constraints, roundCount);
+      const { rounds, allSuccess } = generateMultipleRounds(activeMembers, groupSize, activeConstraints, roundCount);
       if (!allSuccess) {
         alert(`部分轮次经过多次尝试仍未找到完全满足所有约束的分组方案，请检查约束是否过于严格或减少约束数量`);
       }
@@ -98,7 +152,7 @@ export default function Home() {
         id: generateId(),
         createdAt: new Date().toISOString(),
         groupSize,
-        totalMembers: members.length,
+        totalMembers: activeMembers.length,
         rounds,
         totalRounds: roundCount,
       };
@@ -113,7 +167,7 @@ export default function Home() {
       id: generateId(),
       createdAt: new Date().toISOString(),
       groupSize,
-      totalMembers: members.length,
+      totalMembers: activeMembers.length,
       groups: drawGroups,
     };
     setCurrentResult(result);
@@ -154,7 +208,7 @@ export default function Home() {
   return (
     <div className={`min-h-screen transition-colors duration-300 ${isDark ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-amber-50'}`}>
       <DrawAnimation
-        members={members}
+        members={activeMembers}
         groups={drawGroups}
         isDrawing={isDrawing}
         onComplete={handleDrawComplete}
@@ -219,13 +273,19 @@ export default function Home() {
               value={nameInput}
               onChange={setNameInput}
               count={members.length}
+              checkInMode={checkInMode}
+              onCheckInModeChange={handleCheckInModeChange}
+              checkedInMembers={checkedInMembers}
+              onToggleCheckIn={handleToggleCheckIn}
+              onClearCheckIn={handleClearCheckIn}
+              onCheckInAll={handleCheckInAll}
             />
             <GroupSettings
               groupSize={groupSize}
               onGroupSizeChange={setGroupSize}
-              totalMembers={members.length}
+              totalMembers={activeMembers.length}
               onStartDraw={handleStartDraw}
-              disabled={members.length < 2}
+              disabled={activeMembers.length < 2}
               isDrawing={isDrawing}
               drawMode={drawMode}
               onDrawModeChange={setDrawMode}
