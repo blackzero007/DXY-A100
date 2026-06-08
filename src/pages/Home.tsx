@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Shuffle } from 'lucide-react';
+import { Shuffle, Sun, Moon } from 'lucide-react';
 import { NameInput } from '@/components/NameInput';
 import { GroupSettings } from '@/components/GroupSettings';
 import { GroupResultDisplay } from '@/components/GroupResultDisplay';
@@ -7,9 +7,11 @@ import { HistoryList } from '@/components/HistoryList';
 import { DrawAnimation } from '@/components/DrawAnimation';
 import { parseNames, groupMembers } from '@/utils/grouping';
 import { getHistory, addHistoryItem, removeHistoryItem, clearHistory, generateId } from '@/utils/storage';
+import { useTheme } from '@/hooks/useTheme';
 import type { GroupResult } from '@/types';
 
 export default function Home() {
+  const { toggleTheme, isDark } = useTheme();
   const [nameInput, setNameInput] = useState('');
   const [groupSize, setGroupSize] = useState(4);
   const [members, setMembers] = useState<string[]>([]);
@@ -71,7 +73,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-amber-50">
+    <div className={`min-h-screen transition-colors duration-300 ${isDark ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-amber-50'}`}>
       <DrawAnimation
         members={members}
         groups={drawGroups}
@@ -79,18 +81,31 @@ export default function Home() {
         onComplete={handleDrawComplete}
       />
 
-      <header className="py-8 px-4">
+      <header className="py-6 px-4">
         <div className="max-w-6xl mx-auto">
-          <div className="flex items-center justify-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-primary-400 to-primary-600 rounded-2xl flex items-center justify-center shadow-lg">
-              <Shuffle className="w-6 h-6 text-white" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-gradient-to-br from-primary-400 to-primary-600 rounded-2xl flex items-center justify-center shadow-lg">
+                <Shuffle className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className={`text-2xl font-bold transition-colors duration-300 ${isDark ? 'text-white' : 'bg-gradient-to-r from-primary-500 to-orange-500 bg-clip-text text-transparent'}`}>
+                  抽签分组工具
+                </h1>
+                <p className={`text-sm mt-0.5 transition-colors duration-300 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>随机分组 · 公平公正</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-primary-500 to-orange-500 bg-clip-text text-transparent">
-                抽签分组工具
-              </h1>
-              <p className="text-sm text-gray-500 mt-0.5">随机分组 · 公平公正</p>
-            </div>
+            <button
+              onClick={toggleTheme}
+              className={`p-3 rounded-xl transition-all duration-300 ${isDark ? 'bg-gray-700/50 hover:bg-gray-600/50 text-yellow-400' : 'bg-white hover:bg-gray-50 text-gray-600 shadow-md hover:shadow-lg'}`}
+              aria-label="切换主题"
+            >
+              {isDark ? (
+                <Sun className="w-5 h-5" />
+              ) : (
+                <Moon className="w-5 h-5" />
+              )}
+            </button>
           </div>
         </div>
       </header>
@@ -128,7 +143,7 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="text-center py-6 text-gray-400 text-sm">
+      <footer className={`text-center py-6 text-sm transition-colors duration-300 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
         <p>🎲 抽签分组工具 · 让分组更有趣</p>
       </footer>
     </div>

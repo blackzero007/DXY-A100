@@ -85,8 +85,8 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-lg w-full mx-4 animate-bounce-in">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+      <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl p-8 max-w-lg w-full mx-4 animate-bounce-in transition-colors duration-300">
         <div className="text-center">
           <div className="w-16 h-16 bg-gradient-to-br from-primary-400 to-primary-600 rounded-2xl flex items-center justify-center mx-auto mb-6 animate-pulse-glow">
             <Sparkles className="w-8 h-8 text-white" />
@@ -94,34 +94,34 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
 
           {phase === 'rolling' && (
             <div>
-              <h3 className="text-xl font-bold text-gray-800 mb-4">🎲 抽签中...</h3>
+              <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">🎲 抽签中...</h3>
               <div className="h-20 flex items-center justify-center overflow-hidden">
                 <div className="text-4xl font-bold bg-gradient-to-r from-primary-500 to-primary-600 bg-clip-text text-transparent">
                   {currentName}
                 </div>
               </div>
-              <p className="text-gray-400 text-sm mt-4">正在随机打乱顺序...</p>
+              <p className="text-gray-400 dark:text-gray-500 text-sm mt-4">正在随机打乱顺序...</p>
             </div>
           )}
 
           {phase === 'revealing' && (
             <div>
-              <h3 className="text-xl font-bold text-gray-800 mb-6">🎉 分组结果</h3>
+              <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6">🎉 分组结果</h3>
               <div className="space-y-3 max-h-80 overflow-y-auto">
                 {revealedGroups.map((group, groupIndex) => (
                   <div
                     key={groupIndex}
-                    className="bg-gradient-to-r from-primary-50 to-orange-50 rounded-xl p-4 border border-primary-100 animate-fade-in-up"
+                    className="bg-gradient-to-r from-primary-50 to-orange-50 dark:from-primary-900/30 dark:to-orange-900/30 rounded-xl p-4 border border-primary-100 dark:border-primary-800/30 animate-fade-in-up transition-colors duration-300"
                     style={{ animationDelay: `${groupIndex * 100}ms` }}
                   >
-                    <div className="text-sm font-bold text-primary-600 mb-2">
+                    <div className="text-sm font-bold text-primary-600 dark:text-primary-400 mb-2">
                       第 {groupIndex + 1} 组
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {group.map((name, nameIndex) => (
                         <span
                           key={nameIndex}
-                          className="px-3 py-1 bg-white rounded-full text-sm text-gray-700 shadow-sm border border-gray-100"
+                          className="px-3 py-1 bg-white dark:bg-gray-700/50 rounded-full text-sm text-gray-700 dark:text-gray-200 shadow-sm border border-gray-100 dark:border-gray-600/30 transition-colors duration-300"
                         >
                           {name}
                         </span>
@@ -135,8 +135,8 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
 
           {phase === 'done' && (
             <div>
-              <h3 className="text-2xl font-bold text-gray-800 mb-2">🎊 分组完成！</h3>
-              <p className="text-gray-500">共 {groups.length} 组，{members.length} 人</p>
+              <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-2">🎊 分组完成！</h3>
+              <p className="text-gray-500 dark:text-gray-400">共 {groups.length} 组，{members.length} 人</p>
             </div>
           )}
         </div>
