@@ -6,6 +6,17 @@ export interface GroupResult {
   groups: string[][];
 }
 
+export interface MultiRoundResult {
+  id: string;
+  createdAt: string;
+  groupSize: number;
+  totalMembers: number;
+  rounds: GroupResult[];
+  totalRounds: number;
+}
+
+export type DrawMode = 'single' | 'multi';
+
 export type DrawStatus = 'idle' | 'drawing' | 'done';
 
 export type ConstraintType = 'mutex' | 'same-group';

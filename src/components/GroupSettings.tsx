@@ -1,4 +1,5 @@
-import { Shuffle, Users } from 'lucide-react';
+import { Shuffle, Users, Layers } from 'lucide-react';
+import type { DrawMode } from '@/types';
 
 interface GroupSettingsProps {
   groupSize: number;
@@ -7,6 +8,10 @@ interface GroupSettingsProps {
   onStartDraw: () => void;
   disabled: boolean;
   isDrawing: boolean;
+  drawMode?: DrawMode;
+  onDrawModeChange?: (mode: DrawMode) => void;
+  roundCount?: number;
+  onRoundCountChange?: (count: number) => void;
 }
 
 export function GroupSettings({
@@ -16,6 +21,10 @@ export function GroupSettings({
   onStartDraw,
   disabled,
   isDrawing,
+  drawMode = 'single',
+  onDrawModeChange,
+  roundCount = 3,
+  onRoundCountChange,
 }: GroupSettingsProps) {
   const groupCount = totalMembers > 0 && groupSize > 0
     ? Math.ceil(totalMembers / groupSize)
@@ -63,6 +72,61 @@ export function GroupSettings({
             </p>
           )}
         </div>
+
+        {onDrawModeChange && (
+          <div>
+            <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+              抽签模式
+            </label>
+            <div className="flex gap-2">
+              <button
+                onClick={() => onDrawModeChange('single')}
+                className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all ${
+                  drawMode === 'single'
+                    ? 'bg-primary-500 text-white shadow-md'
+                    : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600/50'
+                }`}
+              >
+                单轮抽签
+              </button>
+              <button
+                onClick={() => onDrawModeChange('multi')}
+                className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all ${
+                  drawMode === 'multi'
+                    ? 'bg-primary-500 text-white shadow-md'
+                    : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600/50'
+                }`}
+              >
+                多轮抽签
+              </button>
+            </div>
+          </div>
+        )}
+
+        {drawMode === 'multi' && onRoundCountChange && (
+          <div>
+            <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+              抽签轮数
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                min="2"
+                max="20"
+                value={roundCount}
+                onChange={(e) => onRoundCountChange(Math.max(2, Math.min(20, parseInt(e.target.value) || 2)))}
+                className="w-24 px-4 py-3 border border-gray-200 dark:border-gray-600/50 dark:bg-gray-900/50 rounded-xl text-center text-lg font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-all"
+              />
+              <span className="text-gray-500 dark:text-gray-400">轮</span>
+            </div>
+            <div className="flex items-center gap-2 mt-2">
+              <Layers className="w-4 h-4 text-primary-500 dark:text-primary-400" />
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                将生成 {roundCount} 轮分组结果，每轮结果独立随机
+              </span>
+            </div>
+          </div>
+        )}
 
         <button
           onClick={onStartDraw}

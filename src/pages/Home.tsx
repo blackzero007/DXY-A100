@@ -4,13 +4,14 @@ import { NameInput } from '@/components/NameInput';
 import { GroupSettings } from '@/components/GroupSettings';
 import { ConstraintSettings } from '@/components/ConstraintSettings';
 import { GroupResultDisplay } from '@/components/GroupResultDisplay';
+import { MultiRoundResultDisplay } from '@/components/MultiRoundResultDisplay';
 import { HistoryList } from '@/components/HistoryList';
 import { DrawAnimation } from '@/components/DrawAnimation';
 import { SoundToggle } from '@/components/SoundToggle';
-import { parseNames, groupMembersWithConstraints, checkConstraintsFeasibility } from '@/utils/grouping';
+import { parseNames, groupMembersWithConstraints, checkConstraintsFeasibility, generateMultipleRounds } from '@/utils/grouping';
 import { getHistory, addHistoryItem, removeHistoryItem, clearHistory, generateId } from '@/utils/storage';
 import { useTheme } from '@/hooks/useTheme';
-import type { GroupResult, Constraints } from '@/types';
+import type { GroupResult, Constraints, MultiRoundResult, DrawMode } from '@/types';
 
 export default function Home() {
   const { toggleTheme, isDark } = useTheme();
@@ -18,10 +19,14 @@ export default function Home() {
   const [groupSize, setGroupSize] = useState(4);
   const [members, setMembers] = useState<string[]>([]);
   const [currentResult, setCurrentResult] = useState<GroupResult | null>(null);
+  const [multiRoundResult, setMultiRoundResult] = useState<MultiRoundResult | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [drawGroups, setDrawGroups] = useState<string[][]>([]);
   const [history, setHistory] = useState<GroupResult[]>([]);
   const [isCurrentSaved, setIsCurrentSaved] = useState(false);
+  const [isMultiSaved, setIsMultiSaved] = useState(false);
+  const [drawMode, setDrawMode] = useState<DrawMode>('single');
+  const [roundCount, setRoundCount] = useState(3);
   const [constraints, setConstraints] = useState<Constraints>({
     mutexRules: [],
     sameGroupRules: [],
@@ -46,12 +51,31 @@ export default function Home() {
       return;
     }
 
-    const result = groupMembersWithConstraints(members, groupSize, constraints);
-    if (!result.success && result.attempts > 0) {
-      alert(`经过 ${result.attempts} 次尝试仍未找到满足所有约束的分组方案，请检查约束是否过于严格或减少约束数量`);
+    if (drawMode === 'single') {
+      const result = groupMembersWithConstraints(members, groupSize, constraints);
+      if (!result.success && result.attempts > 0) {
+        alert(`经过 ${result.attempts} 次尝试仍未找到满足所有约束的分组方案，请检查约束是否过于严格或减少约束数量`);
+      }
+      setDrawGroups(result.groups);
+      setMultiRoundResult(null);
+      setIsDrawing(true);
+    } else {
+      const { rounds, allSuccess } = generateMultipleRounds(members, groupSize, constraints, roundCount);
+      if (!allSuccess) {
+        alert(`部分轮次经过多次尝试仍未找到完全满足所有约束的分组方案，请检查约束是否过于严格或减少约束数量`);
+      }
+      const multiResult: MultiRoundResult = {
+        id: generateId(),
+        createdAt: new Date().toISOString(),
+        groupSize,
+        totalMembers: members.length,
+        rounds,
+        totalRounds: roundCount,
+      };
+      setMultiRoundResult(multiResult);
+      setCurrentResult(null);
+      setIsMultiSaved(false);
     }
-    setDrawGroups(result.groups);
-    setIsDrawing(true);
   };
 
   const handleDrawComplete = () => {
@@ -73,6 +97,16 @@ export default function Home() {
     const updated = addHistoryItem(currentResult);
     setHistory(updated);
     setIsCurrentSaved(true);
+  };
+
+  const handleSaveMulti = () => {
+    if (!multiRoundResult || isMultiSaved) return;
+
+    multiRoundResult.rounds.forEach(round => {
+      addHistoryItem(round);
+    });
+    setHistory(getHistory());
+    setIsMultiSaved(true);
   };
 
   const handleDeleteHistory = (id: string) => {
@@ -140,6 +174,10 @@ export default function Home() {
               onStartDraw={handleStartDraw}
               disabled={members.length < 2}
               isDrawing={isDrawing}
+              drawMode={drawMode}
+              onDrawModeChange={setDrawMode}
+              roundCount={roundCount}
+              onRoundCountChange={setRoundCount}
             />
             <ConstraintSettings
               constraints={constraints}
@@ -149,11 +187,19 @@ export default function Home() {
           </div>
 
           <div className="space-y-6">
-            <GroupResultDisplay
-              result={currentResult}
-              onSave={handleSave}
-              saved={isCurrentSaved}
-            />
+            {drawMode === 'single' ? (
+              <GroupResultDisplay
+                result={currentResult}
+                onSave={handleSave}
+                saved={isCurrentSaved}
+              />
+            ) : (
+              <MultiRoundResultDisplay
+                result={multiRoundResult}
+                onSave={handleSaveMulti}
+                saved={isMultiSaved}
+              />
+            )}
             <HistoryList
               history={history}
               onDelete={handleDeleteHistory}

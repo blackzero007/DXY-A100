@@ -1,4 +1,5 @@
-import type { Constraints, ConstraintRule } from '@/types';
+import type { Constraints, ConstraintRule, GroupResult } from '@/types';
+import { generateId } from '@/utils/storage';
 
 export function shuffleArray<T>(array: T[]): T[] {
   const result = [...array];
@@ -188,4 +189,30 @@ export function parseNames(input: string): string[] {
     .filter(raw => !/[<>]/.test(raw))
     .map(name => cleanName(name))
     .filter(name => isValidName(name));
+}
+
+export function generateMultipleRounds(
+  members: string[],
+  groupSize: number,
+  constraints: Constraints,
+  roundCount: number
+): { rounds: GroupResult[]; allSuccess: boolean } {
+  const rounds: GroupResult[] = [];
+  let allSuccess = true;
+
+  for (let i = 0; i < roundCount; i++) {
+    const result = groupMembersWithConstraints(members, groupSize, constraints);
+    if (!result.success) {
+      allSuccess = false;
+    }
+    rounds.push({
+      id: generateId(),
+      createdAt: new Date().toISOString(),
+      groupSize,
+      totalMembers: members.length,
+      groups: result.groups,
+    });
+  }
+
+  return { rounds, allSuccess };
 }
