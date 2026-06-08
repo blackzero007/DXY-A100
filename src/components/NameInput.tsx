@@ -1,4 +1,6 @@
-import { Users, Trash2 } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { Users, Trash2, Upload, Check } from 'lucide-react';
+import { parseNames } from '@/utils/grouping';
 
 interface NameInputProps {
   value: string;
@@ -7,8 +9,50 @@ interface NameInputProps {
 }
 
 export function NameInput({ value, onChange, count }: NameInputProps) {
+  const [importSuccess, setImportSuccess] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const handleClear = () => {
     onChange('');
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ['text/plain', 'text/csv', '.txt', '.csv'];
+    const fileName = file.name.toLowerCase();
+    if (!validTypes.includes(file.type) && !fileName.endsWith('.txt') && !fileName.endsWith('.csv')) {
+      alert('请上传 .txt 或 .csv 格式的文件');
+      e.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      const names = parseNames(content);
+      const uniqueNames = [...new Set(names)];
+      
+      if (uniqueNames.length === 0) {
+        alert('文件中未找到有效的人员名单');
+        e.target.value = '';
+        return;
+      }
+
+      onChange(uniqueNames.join('\n'));
+      setImportSuccess(true);
+      setTimeout(() => setImportSuccess(false), 2000);
+    };
+    reader.onerror = () => {
+      alert('文件读取失败，请重试');
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   return (
@@ -25,6 +69,17 @@ export function NameInput({ value, onChange, count }: NameInputProps) {
             共 <span className="font-bold text-primary-600 dark:text-primary-400 text-lg">{count}</span> 人
           </span>
           <button
+            onClick={handleImportClick}
+            className={`flex items-center gap-1 text-sm transition-colors ${
+              importSuccess
+                ? 'text-green-500 dark:text-green-400'
+                : 'text-gray-400 dark:text-gray-500 hover:text-primary-500 dark:hover:text-primary-400'
+            }`}
+          >
+            {importSuccess ? <Check className="w-4 h-4" /> : <Upload className="w-4 h-4" />}
+            {importSuccess ? '导入成功' : '从文件导入'}
+          </button>
+          <button
             onClick={handleClear}
             className="flex items-center gap-1 text-sm text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors"
           >
@@ -40,8 +95,15 @@ export function NameInput({ value, onChange, count }: NameInputProps) {
         className="w-full h-48 p-4 border border-gray-200 dark:border-gray-600/50 dark:bg-gray-900/50 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-all text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500"
       />
       <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
-        提示：支持换行、逗号、空格分隔，自动去重
+        提示：支持换行、逗号、空格分隔，自动去重，支持从 .txt/.csv 文件导入
       </p>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".txt,.csv,text/plain,text/csv"
+        onChange={handleFileChange}
+        className="hidden"
+      />
     </div>
   );
 }
