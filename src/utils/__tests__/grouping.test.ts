@@ -1,5 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { parseNames, isValidName, cleanName, shuffleArray, groupMembers } from '../grouping';
+import {
+  parseNames,
+  isValidName,
+  cleanName,
+  shuffleArray,
+  groupMembers,
+  validateMutexRule,
+  validateSameGroupRule,
+  validateConstraints,
+  checkConstraintsFeasibility,
+  groupMembersWithConstraints,
+  findGroupIndex,
+} from '../grouping';
+import type { Constraints, ConstraintRule } from '@/types';
 
 describe('shuffleArray', () => {
   it('should return an array of the same length', () => {
@@ -219,5 +232,252 @@ describe('parseNames', () => {
     expect(parseNames('')).toEqual([]);
     expect(parseNames('   ')).toEqual([]);
     expect(parseNames('\n\n\n')).toEqual([]);
+  });
+});
+
+describe('findGroupIndex', () => {
+  it('should find the correct group index for a member', () => {
+    const groups = [['a', 'b'], ['c', 'd'], ['e']];
+    expect(findGroupIndex(groups, 'a')).toBe(0);
+    expect(findGroupIndex(groups, 'c')).toBe(1);
+    expect(findGroupIndex(groups, 'e')).toBe(2);
+  });
+
+  it('should return -1 for member not found', () => {
+    const groups = [['a', 'b'], ['c', 'd']];
+    expect(findGroupIndex(groups, 'z')).toBe(-1);
+  });
+});
+
+describe('validateMutexRule', () => {
+  const mutexRule: ConstraintRule = {
+    id: 'test-mutex',
+    type: 'mutex',
+    members: ['a', 'b', 'c'],
+  };
+
+  it('should return true when all mutex members are in different groups', () => {
+    const groups = [['a', 'x'], ['b', 'y'], ['c', 'z']];
+    expect(validateMutexRule(groups, mutexRule)).toBe(true);
+  });
+
+  it('should return false when two mutex members are in the same group', () => {
+    const groups = [['a', 'b'], ['c', 'd']];
+    expect(validateMutexRule(groups, mutexRule)).toBe(false);
+  });
+
+  it('should return true for rule with fewer than 2 members', () => {
+    const singleMemberRule: ConstraintRule = {
+      id: 'single',
+      type: 'mutex',
+      members: ['a'],
+    };
+    const groups = [['a', 'b']];
+    expect(validateMutexRule(groups, singleMemberRule)).toBe(true);
+  });
+
+  it('should return true when member not in any group', () => {
+    const groups = [['x', 'y']];
+    expect(validateMutexRule(groups, mutexRule)).toBe(true);
+  });
+});
+
+describe('validateSameGroupRule', () => {
+  const sameGroupRule: ConstraintRule = {
+    id: 'test-same',
+    type: 'same-group',
+    members: ['a', 'b'],
+  };
+
+  it('should return true when all same-group members are in the same group', () => {
+    const groups = [['a', 'b', 'c'], ['d', 'e']];
+    expect(validateSameGroupRule(groups, sameGroupRule)).toBe(true);
+  });
+
+  it('should return false when same-group members are in different groups', () => {
+    const groups = [['a', 'c'], ['b', 'd']];
+    expect(validateSameGroupRule(groups, sameGroupRule)).toBe(false);
+  });
+
+  it('should return true for rule with fewer than 2 members', () => {
+    const singleMemberRule: ConstraintRule = {
+      id: 'single',
+      type: 'same-group',
+      members: ['a'],
+    };
+    const groups = [['a', 'b']];
+    expect(validateSameGroupRule(groups, singleMemberRule)).toBe(true);
+  });
+});
+
+describe('validateConstraints', () => {
+  it('should return true when all constraints are satisfied', () => {
+    const constraints: Constraints = {
+      mutexRules: [
+        { id: 'm1', type: 'mutex', members: ['a', 'b'] },
+      ],
+      sameGroupRules: [
+        { id: 's1', type: 'same-group', members: ['c', 'd'] },
+      ],
+    };
+    const groups = [['a', 'c', 'd'], ['b', 'e', 'f']];
+    expect(validateConstraints(groups, constraints)).toBe(true);
+  });
+
+  it('should return false when mutex rule is violated', () => {
+    const constraints: Constraints = {
+      mutexRules: [
+        { id: 'm1', type: 'mutex', members: ['a', 'b'] },
+      ],
+      sameGroupRules: [],
+    };
+    const groups = [['a', 'b', 'c'], ['d', 'e', 'f']];
+    expect(validateConstraints(groups, constraints)).toBe(false);
+  });
+
+  it('should return false when same-group rule is violated', () => {
+    const constraints: Constraints = {
+      mutexRules: [],
+      sameGroupRules: [
+        { id: 's1', type: 'same-group', members: ['a', 'b'] },
+      ],
+    };
+    const groups = [['a', 'c'], ['b', 'd']];
+    expect(validateConstraints(groups, constraints)).toBe(false);
+  });
+
+  it('should return true for empty constraints', () => {
+    const constraints: Constraints = {
+      mutexRules: [],
+      sameGroupRules: [],
+    };
+    const groups = [['a', 'b'], ['c', 'd']];
+    expect(validateConstraints(groups, constraints)).toBe(true);
+  });
+});
+
+describe('checkConstraintsFeasibility', () => {
+  const members = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+  it('should return feasible for valid constraints', () => {
+    const constraints: Constraints = {
+      mutexRules: [
+        { id: 'm1', type: 'mutex', members: ['a', 'b'] },
+      ],
+      sameGroupRules: [
+        { id: 's1', type: 'same-group', members: ['c', 'd'] },
+      ],
+    };
+    const result = checkConstraintsFeasibility(members, 4, constraints);
+    expect(result.feasible).toBe(true);
+  });
+
+  it('should return not feasible when same-group size exceeds group size', () => {
+    const constraints: Constraints = {
+      mutexRules: [],
+      sameGroupRules: [
+        { id: 's1', type: 'same-group', members: ['a', 'b', 'c', 'd', 'e'] },
+      ],
+    };
+    const result = checkConstraintsFeasibility(members, 4, constraints);
+    expect(result.feasible).toBe(false);
+    expect(result.reason).toContain('同组规则');
+  });
+
+  it('should return not feasible when mutex members exceed group count', () => {
+    const constraints: Constraints = {
+      mutexRules: [
+        { id: 'm1', type: 'mutex', members: ['a', 'b', 'c', 'd', 'e'] },
+      ],
+      sameGroupRules: [],
+    };
+    const result = checkConstraintsFeasibility(members, 4, constraints);
+    expect(result.feasible).toBe(false);
+    expect(result.reason).toContain('互斥规则');
+  });
+
+  it('should return not feasible when member not in list', () => {
+    const constraints: Constraints = {
+      mutexRules: [
+        { id: 'm1', type: 'mutex', members: ['a', 'z'] },
+      ],
+      sameGroupRules: [],
+    };
+    const result = checkConstraintsFeasibility(members, 4, constraints);
+    expect(result.feasible).toBe(false);
+    expect(result.reason).toContain('不在人员名单中');
+  });
+
+  it('should return not feasible for empty members or invalid group size', () => {
+    const constraints: Constraints = {
+      mutexRules: [],
+      sameGroupRules: [],
+    };
+    expect(checkConstraintsFeasibility([], 4, constraints).feasible).toBe(false);
+    expect(checkConstraintsFeasibility(members, 0, constraints).feasible).toBe(false);
+  });
+});
+
+describe('groupMembersWithConstraints', () => {
+  const members = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+  it('should return groups when no constraints', () => {
+    const constraints: Constraints = {
+      mutexRules: [],
+      sameGroupRules: [],
+    };
+    const result = groupMembersWithConstraints(members, 4, constraints);
+    expect(result.success).toBe(true);
+    expect(result.groups.length).toBe(2);
+    expect(result.attempts).toBe(1);
+    expect(result.groups.flat().sort()).toEqual(members.sort());
+  });
+
+  it('should satisfy mutex rules when possible', () => {
+    const constraints: Constraints = {
+      mutexRules: [
+        { id: 'm1', type: 'mutex', members: ['a', 'b', 'c', 'd'] },
+      ],
+      sameGroupRules: [],
+    };
+    const result = groupMembersWithConstraints(members, 4, constraints);
+    expect(result.success).toBe(true);
+    expect(validateConstraints(result.groups, constraints)).toBe(true);
+  });
+
+  it('should satisfy same-group rules when possible', () => {
+    const constraints: Constraints = {
+      mutexRules: [],
+      sameGroupRules: [
+        { id: 's1', type: 'same-group', members: ['a', 'b'] },
+        { id: 's2', type: 'same-group', members: ['c', 'd'] },
+      ],
+    };
+    const result = groupMembersWithConstraints(members, 4, constraints);
+    expect(result.success).toBe(true);
+    expect(validateConstraints(result.groups, constraints)).toBe(true);
+  });
+
+  it('should satisfy both mutex and same-group rules together', () => {
+    const constraints: Constraints = {
+      mutexRules: [
+        { id: 'm1', type: 'mutex', members: ['a', 'e'] },
+      ],
+      sameGroupRules: [
+        { id: 's1', type: 'same-group', members: ['a', 'b', 'c'] },
+      ],
+    };
+    const result = groupMembersWithConstraints(members, 4, constraints);
+    expect(result.success).toBe(true);
+    expect(validateConstraints(result.groups, constraints)).toBe(true);
+  });
+
+  it('should return empty for invalid input', () => {
+    const constraints: Constraints = {
+      mutexRules: [],
+      sameGroupRules: [],
+    };
+    expect(groupMembersWithConstraints([], 4, constraints).groups).toEqual([]);
+    expect(groupMembersWithConstraints(members, 0, constraints).groups).toEqual([]);
   });
 });

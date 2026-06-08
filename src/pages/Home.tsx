@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { Shuffle, Sun, Moon } from 'lucide-react';
 import { NameInput } from '@/components/NameInput';
 import { GroupSettings } from '@/components/GroupSettings';
+import { ConstraintSettings } from '@/components/ConstraintSettings';
 import { GroupResultDisplay } from '@/components/GroupResultDisplay';
 import { HistoryList } from '@/components/HistoryList';
 import { DrawAnimation } from '@/components/DrawAnimation';
-import { parseNames, groupMembers } from '@/utils/grouping';
+import { parseNames, groupMembersWithConstraints, checkConstraintsFeasibility } from '@/utils/grouping';
 import { getHistory, addHistoryItem, removeHistoryItem, clearHistory, generateId } from '@/utils/storage';
 import { useTheme } from '@/hooks/useTheme';
-import type { GroupResult } from '@/types';
+import type { GroupResult, Constraints } from '@/types';
 
 export default function Home() {
   const { toggleTheme, isDark } = useTheme();
@@ -20,6 +21,10 @@ export default function Home() {
   const [drawGroups, setDrawGroups] = useState<string[][]>([]);
   const [history, setHistory] = useState<GroupResult[]>([]);
   const [isCurrentSaved, setIsCurrentSaved] = useState(false);
+  const [constraints, setConstraints] = useState<Constraints>({
+    mutexRules: [],
+    sameGroupRules: [],
+  });
 
   useEffect(() => {
     setHistory(getHistory());
@@ -34,8 +39,17 @@ export default function Home() {
   const handleStartDraw = () => {
     if (members.length < 2 || groupSize < 1) return;
 
-    const groups = groupMembers(members, groupSize);
-    setDrawGroups(groups);
+    const feasibility = checkConstraintsFeasibility(members, groupSize, constraints);
+    if (!feasibility.feasible) {
+      alert(`约束规则不可行：${feasibility.reason}`);
+      return;
+    }
+
+    const result = groupMembersWithConstraints(members, groupSize, constraints);
+    if (!result.success && result.attempts > 0) {
+      alert(`经过 ${result.attempts} 次尝试仍未找到满足所有约束的分组方案，请检查约束是否过于严格或减少约束数量`);
+    }
+    setDrawGroups(result.groups);
     setIsDrawing(true);
   };
 
@@ -125,6 +139,11 @@ export default function Home() {
               onStartDraw={handleStartDraw}
               disabled={members.length < 2}
               isDrawing={isDrawing}
+            />
+            <ConstraintSettings
+              constraints={constraints}
+              onChange={setConstraints}
+              members={members}
             />
           </div>
 
