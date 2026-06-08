@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Users, Trash2, Upload, Check } from 'lucide-react';
 import { parseNames } from '@/utils/grouping';
+import { TemplateLibrary } from './TemplateLibrary';
 
 interface NameInputProps {
   value: string;
@@ -68,6 +69,10 @@ export function NameInput({ value, onChange, count }: NameInputProps) {
           <span className="text-sm text-gray-500 dark:text-gray-400">
             共 <span className="font-bold text-primary-600 dark:text-primary-400 text-lg">{count}</span> 人
           </span>
+          <TemplateLibrary
+            onSelectTemplate={onChange}
+            currentContent={value}
+          />
           <button
             onClick={handleImportClick}
             className={`flex items-center gap-1 text-sm transition-colors ${

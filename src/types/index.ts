@@ -31,3 +31,12 @@ export interface Constraints {
   mutexRules: ConstraintRule[];
   sameGroupRules: ConstraintRule[];
 }
+
+export interface NameTemplate {
+  id: string;
+  name: string;
+  description: string;
+  content: string;
+  isPreset: boolean;
+  createdAt: string;
+}
