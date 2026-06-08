@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Save, Copy, Check, Layers, Download, FileText, Share2, Mail } from 'lucide-react';
+import { Save, Copy, Check, Layers, Download, FileText, Share2, Mail, Shuffle } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import type { MultiRoundResult } from '@/types';
 import { encodeShareUrl, copyToClipboard } from '@/utils/share';
@@ -10,9 +10,10 @@ interface MultiRoundResultDisplayProps {
   result: MultiRoundResult | null;
   onSave: () => void;
   saved?: boolean;
+  onRedraw?: () => void;
 }
 
-export function MultiRoundResultDisplay({ result, onSave, saved = false }: MultiRoundResultDisplayProps) {
+export function MultiRoundResultDisplay({ result, onSave, saved = false, onRedraw }: MultiRoundResultDisplayProps) {
   const [activeTab, setActiveTab] = useState(0);
   const [copied, setCopied] = useState(false);
   const [allCopied, setAllCopied] = useState(false);
@@ -144,6 +145,15 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
+          {onRedraw && (
+            <button
+              onClick={onRedraw}
+              className="flex items-center gap-1 px-3 py-2 text-sm bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:from-purple-600 hover:to-pink-600 rounded-lg transition-all shadow-sm hover:shadow-md"
+            >
+              <Shuffle className="w-4 h-4" />
+              重新抽签
+            </button>
+          )}
           <button
             onClick={handleCopyAll}
             className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors"

@@ -305,12 +305,14 @@ export default function Home() {
                 result={currentResult}
                 onSave={handleSave}
                 saved={isCurrentSaved}
+                onRedraw={handleStartDraw}
               />
             ) : (
               <MultiRoundResultDisplay
                 result={multiRoundResult}
                 onSave={handleSaveMulti}
                 saved={isMultiSaved}
+                onRedraw={handleStartDraw}
               />
             )}
             <HistoryList

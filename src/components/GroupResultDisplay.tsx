@@ -1,4 +1,4 @@
-import { Save, Copy, Check, Users, Image as ImageIcon, Download, Share2, Mail } from 'lucide-react';
+import { Save, Copy, Check, Users, Image as ImageIcon, Download, Share2, Mail, Shuffle } from 'lucide-react';
 import { useState, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import type { GroupResult } from '@/types';
@@ -10,9 +10,10 @@ interface GroupResultDisplayProps {
   result: GroupResult | null;
   onSave: () => void;
   saved?: boolean;
+  onRedraw?: () => void;
 }
 
-export function GroupResultDisplay({ result, onSave, saved = false }: GroupResultDisplayProps) {
+export function GroupResultDisplay({ result, onSave, saved = false, onRedraw }: GroupResultDisplayProps) {
   const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
@@ -112,6 +113,15 @@ export function GroupResultDisplay({ result, onSave, saved = false }: GroupResul
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
+          {onRedraw && (
+            <button
+              onClick={onRedraw}
+              className="flex items-center gap-1 px-3 py-2 text-sm bg-gradient-to-r from-primary-500 to-orange-500 text-white hover:from-primary-600 hover:to-orange-600 rounded-lg transition-all shadow-sm hover:shadow-md"
+            >
+              <Shuffle className="w-4 h-4" />
+              重新抽签
+            </button>
+          )}
           <button
             onClick={handleCopy}
             className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
