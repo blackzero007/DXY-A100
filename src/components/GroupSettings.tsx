@@ -1,5 +1,7 @@
-import { Shuffle, Users, Layers } from 'lucide-react';
+import { Shuffle, Users, Layers, Gauge } from 'lucide-react';
 import type { DrawMode } from '@/types';
+
+export type AnimationSpeed = 'slow' | 'medium' | 'fast';
 
 interface GroupSettingsProps {
   groupSize: number;
@@ -12,6 +14,8 @@ interface GroupSettingsProps {
   onDrawModeChange?: (mode: DrawMode) => void;
   roundCount?: number;
   onRoundCountChange?: (count: number) => void;
+  animationSpeed?: AnimationSpeed;
+  onAnimationSpeedChange?: (speed: AnimationSpeed) => void;
 }
 
 export function GroupSettings({
@@ -25,10 +29,18 @@ export function GroupSettings({
   onDrawModeChange,
   roundCount = 3,
   onRoundCountChange,
+  animationSpeed = 'medium',
+  onAnimationSpeedChange,
 }: GroupSettingsProps) {
   const groupCount = totalMembers > 0 && groupSize > 0
     ? Math.ceil(totalMembers / groupSize)
     : 0;
+
+  const speedOptions: { value: AnimationSpeed; label: string }[] = [
+    { value: 'slow', label: '慢' },
+    { value: 'medium', label: '中' },
+    { value: 'fast', label: '快' },
+  ];
 
   return (
     <div className="bg-white dark:bg-gray-800/50 dark:backdrop-blur-sm rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700/50 transition-colors duration-300">
@@ -139,6 +151,45 @@ export function GroupSettings({
               <span className="text-xs text-gray-500 dark:text-gray-400">
                 将生成 {roundCount} 轮分组结果，每轮结果独立随机
               </span>
+            </div>
+          </div>
+        )}
+
+        {onAnimationSpeedChange && (
+          <div>
+            <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+              <div className="flex items-center gap-2">
+                <Gauge className="w-4 h-4 text-primary-500 dark:text-primary-400" />
+                动画速度
+              </div>
+            </label>
+            <div className="relative">
+              <input
+                type="range"
+                min="0"
+                max="2"
+                step="1"
+                value={speedOptions.findIndex(s => s.value === animationSpeed)}
+                onChange={(e) => {
+                  const index = parseInt(e.target.value);
+                  onAnimationSpeedChange(speedOptions[index].value);
+                }}
+                className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-primary-500"
+              />
+              <div className="flex justify-between mt-2">
+                {speedOptions.map((option) => (
+                  <span
+                    key={option.value}
+                    className={`text-xs font-medium transition-colors ${
+                      animationSpeed === option.value
+                        ? 'text-primary-600 dark:text-primary-400 font-bold'
+                        : 'text-gray-400 dark:text-gray-500'
+                    }`}
+                  >
+                    {option.label}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         )}

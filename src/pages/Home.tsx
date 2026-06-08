@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Shuffle, Sun, Moon, X, Share2 } from 'lucide-react';
 import { NameInput } from '@/components/NameInput';
-import { GroupSettings } from '@/components/GroupSettings';
+import { GroupSettings, AnimationSpeed } from '@/components/GroupSettings';
 import { ConstraintSettings } from '@/components/ConstraintSettings';
 import { GroupResultDisplay } from '@/components/GroupResultDisplay';
 import { MultiRoundResultDisplay } from '@/components/MultiRoundResultDisplay';
@@ -28,6 +28,7 @@ export default function Home() {
   const [isMultiSaved, setIsMultiSaved] = useState(false);
   const [drawMode, setDrawMode] = useState<DrawMode>('single');
   const [roundCount, setRoundCount] = useState(3);
+  const [animationSpeed, setAnimationSpeed] = useState<AnimationSpeed>('medium');
   const [constraints, setConstraints] = useState<Constraints>({
     mutexRules: [],
     sameGroupRules: [],
@@ -212,6 +213,7 @@ export default function Home() {
         groups={drawGroups}
         isDrawing={isDrawing}
         onComplete={handleDrawComplete}
+        animationSpeed={animationSpeed}
       />
 
       <header className="py-6 px-4">
@@ -291,6 +293,8 @@ export default function Home() {
               onDrawModeChange={setDrawMode}
               roundCount={roundCount}
               onRoundCountChange={setRoundCount}
+              animationSpeed={animationSpeed}
+              onAnimationSpeedChange={setAnimationSpeed}
             />
             <ConstraintSettings
               constraints={constraints}

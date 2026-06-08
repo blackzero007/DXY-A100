@@ -1,15 +1,17 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useSound } from '@/hooks/useSound';
+import type { AnimationSpeed } from './GroupSettings';
 
 interface DrawAnimationProps {
   members: string[];
   groups: string[][];
   isDrawing: boolean;
   onComplete: () => void;
+  animationSpeed?: AnimationSpeed;
 }
 
-export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAnimationProps) {
+export function DrawAnimation({ members, groups, isDrawing, onComplete, animationSpeed = 'medium' }: DrawAnimationProps) {
   const [currentName, setCurrentName] = useState('');
   const [revealedGroups, setRevealedGroups] = useState<string[][]>([]);
   const [phase, setPhase] = useState<'idle' | 'rolling' | 'revealing' | 'done'>('idle');
@@ -22,6 +24,29 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
   const playCelebrateSoundRef = useRef(playCelebrateSound);
   const stopRollingSoundRef = useRef(stopRollingSound);
   const playRollingSoundRef = useRef(playRollingSound);
+
+  const { rollDuration, revealInterval } = useMemo(() => {
+    switch (animationSpeed) {
+      case 'slow':
+        return { rollDuration: 3000, revealInterval: 600 };
+      case 'fast':
+        return { rollDuration: 1000, revealInterval: 200 };
+      case 'medium':
+      default:
+        return { rollDuration: 2000, revealInterval: 400 };
+    }
+  }, [animationSpeed]);
+
+  const rollDurationRef = useRef(rollDuration);
+  const revealIntervalRef = useRef(revealInterval);
+
+  useEffect(() => {
+    rollDurationRef.current = rollDuration;
+  }, [rollDuration]);
+
+  useEffect(() => {
+    revealIntervalRef.current = revealInterval;
+  }, [revealInterval]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -56,7 +81,7 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
     timeoutRef.current = window.setTimeout(() => {
       setRevealedGroups(prev => [...prev, groups[index]]);
       revealGroup(index + 1);
-    }, 400);
+    }, revealIntervalRef.current);
   }, [groups, onComplete]);
 
   const startReveal = useCallback(() => {
@@ -77,9 +102,9 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
       playRollingSoundRef.current();
 
       let index = 0;
-      const rollDuration = 2000;
+      const duration = rollDurationRef.current;
       const interval = 50;
-      const iterations = Math.floor(rollDuration / interval);
+      const iterations = Math.floor(duration / interval);
       let count = 0;
 
       intervalRef.current = window.setInterval(() => {
