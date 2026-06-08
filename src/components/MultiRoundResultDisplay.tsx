@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react';
-import { Save, Copy, Check, Layers, Download, FileText } from 'lucide-react';
+import { Save, Copy, Check, Layers, Download, FileText, Share2 } from 'lucide-react';
 import html2canvas from 'html2canvas';
-import type { MultiRoundResult, GroupResult } from '@/types';
+import type { MultiRoundResult } from '@/types';
+import { encodeShareUrl, copyToClipboard } from '@/utils/share';
 
 interface MultiRoundResultDisplayProps {
   result: MultiRoundResult | null;
@@ -15,6 +16,7 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
   const [allCopied, setAllCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingAll, setIsExportingAll] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const posterRef = useRef<HTMLDivElement>(null);
   const allPosterRef = useRef<HTMLDivElement>(null);
 
@@ -98,6 +100,23 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
     }
   };
 
+  const handleShare = async () => {
+    if (!result) return;
+
+    const shareUrl = encodeShareUrl({
+      type: 'multi',
+      data: result,
+    });
+
+    const success = await copyToClipboard(shareUrl);
+    if (success) {
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2000);
+    } else {
+      alert('分享链接生成失败，请重试');
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800/50 dark:backdrop-blur-sm rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700/50 transition-colors duration-300">
       <div className="flex items-center justify-between mb-4">
@@ -127,6 +146,13 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
           >
             <FileText className="w-4 h-4" />
             导出全部
+          </button>
+          <button
+            onClick={handleShare}
+            className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
+          >
+            {shareCopied ? <Check className="w-4 h-4 text-green-500" /> : <Share2 className="w-4 h-4" />}
+            {shareCopied ? '已复制' : '分享'}
           </button>
           <button
             onClick={onSave}
@@ -207,6 +233,13 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
           >
             {isExporting ? <Download className="w-4 h-4 animate-bounce" /> : <Download className="w-4 h-4" />}
             {isExporting ? '导出中...' : '导出图片'}
+          </button>
+          <button
+            onClick={handleShare}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm bg-blue-500 text-white hover:bg-blue-600 rounded-lg transition-all shadow-md hover:shadow-lg"
+          >
+            {shareCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+            {shareCopied ? '链接已复制' : '分享链接'}
           </button>
         </div>
       </div>

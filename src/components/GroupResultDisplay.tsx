@@ -1,7 +1,8 @@
-import { Save, Copy, Check, Users, Image as ImageIcon, Download } from 'lucide-react';
+import { Save, Copy, Check, Users, Image as ImageIcon, Download, Share2 } from 'lucide-react';
 import { useState, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import type { GroupResult } from '@/types';
+import { encodeShareUrl, copyToClipboard } from '@/utils/share';
 
 interface GroupResultDisplayProps {
   result: GroupResult | null;
@@ -12,6 +13,7 @@ interface GroupResultDisplayProps {
 export function GroupResultDisplay({ result, onSave, saved = false }: GroupResultDisplayProps) {
   const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const posterRef = useRef<HTMLDivElement>(null);
 
   if (!result) {
@@ -66,6 +68,23 @@ export function GroupResultDisplay({ result, onSave, saved = false }: GroupResul
     }
   };
 
+  const handleShare = async () => {
+    if (!result) return;
+
+    const shareUrl = encodeShareUrl({
+      type: 'single',
+      data: result,
+    });
+
+    const success = await copyToClipboard(shareUrl);
+    if (success) {
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2000);
+    } else {
+      alert('分享链接生成失败，请重试');
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800/50 dark:backdrop-blur-sm rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700/50 transition-colors duration-300">
       <div className="flex items-center justify-between mb-4">
@@ -95,6 +114,13 @@ export function GroupResultDisplay({ result, onSave, saved = false }: GroupResul
           >
             {isExporting ? <Download className="w-4 h-4 animate-bounce" /> : <ImageIcon className="w-4 h-4" />}
             {isExporting ? '导出中...' : '导出图片'}
+          </button>
+          <button
+            onClick={handleShare}
+            className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
+          >
+            {shareCopied ? <Check className="w-4 h-4 text-green-500" /> : <Share2 className="w-4 h-4" />}
+            {shareCopied ? '已复制' : '分享'}
           </button>
           <button
             onClick={onSave}
@@ -157,6 +183,13 @@ export function GroupResultDisplay({ result, onSave, saved = false }: GroupResul
           >
             {isExporting ? <Download className="w-4 h-4 animate-bounce" /> : <ImageIcon className="w-4 h-4" />}
             {isExporting ? '导出中...' : '导出图片'}
+          </button>
+          <button
+            onClick={handleShare}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm bg-blue-500 text-white hover:bg-blue-600 rounded-lg transition-all shadow-md hover:shadow-lg"
+          >
+            {shareCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+            {shareCopied ? '链接已复制' : '分享链接'}
           </button>
           <button
             onClick={onSave}

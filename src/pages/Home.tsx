@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Shuffle, Sun, Moon } from 'lucide-react';
+import { Shuffle, Sun, Moon, X, Share2 } from 'lucide-react';
 import { NameInput } from '@/components/NameInput';
 import { GroupSettings } from '@/components/GroupSettings';
 import { ConstraintSettings } from '@/components/ConstraintSettings';
@@ -10,6 +10,7 @@ import { DrawAnimation } from '@/components/DrawAnimation';
 import { SoundToggle } from '@/components/SoundToggle';
 import { parseNames, groupMembersWithConstraints, checkConstraintsFeasibility, generateMultipleRounds } from '@/utils/grouping';
 import { getHistory, addHistoryItem, removeHistoryItem, clearHistory, generateId } from '@/utils/storage';
+import { decodeShareUrl, clearShareParam } from '@/utils/share';
 import { useTheme } from '@/hooks/useTheme';
 import type { GroupResult, Constraints, MultiRoundResult, DrawMode } from '@/types';
 
@@ -31,9 +32,38 @@ export default function Home() {
     mutexRules: [],
     sameGroupRules: [],
   });
+  const [isFromShare, setIsFromShare] = useState(false);
 
   useEffect(() => {
     setHistory(getHistory());
+  }, []);
+
+  useEffect(() => {
+    const shareData = decodeShareUrl();
+    if (shareData) {
+      setIsFromShare(true);
+      if (shareData.type === 'single') {
+        const result = shareData.data;
+        setCurrentResult(result);
+        setMultiRoundResult(null);
+        setDrawMode('single');
+        setGroupSize(result.groupSize);
+        const allMembers = result.groups.flat();
+        setNameInput(allMembers.join('\n'));
+        setMembers(allMembers);
+      } else if (shareData.type === 'multi') {
+        const result = shareData.data;
+        setMultiRoundResult(result);
+        setCurrentResult(null);
+        setDrawMode('multi');
+        setGroupSize(result.groupSize);
+        setRoundCount(result.totalRounds);
+        const allMembers = result.rounds[0]?.groups.flat() || [];
+        setNameInput(allMembers.join('\n'));
+        setMembers(allMembers);
+      }
+      clearShareParam();
+    }
   }, []);
 
   useEffect(() => {
@@ -158,6 +188,29 @@ export default function Home() {
           </div>
         </div>
       </header>
+
+      {isFromShare && (
+        <div className="max-w-6xl mx-auto px-4 mb-4">
+          <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Share2 className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <p className="font-medium text-blue-800 dark:text-blue-300">这是分享的分组结果</p>
+                <p className="text-sm text-blue-600 dark:text-blue-400">您可以查看分组结果，或修改名单后重新抽签</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsFromShare(false)}
+              className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-800/50 rounded-lg transition-colors"
+              aria-label="关闭提示"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="max-w-6xl mx-auto px-4 pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
