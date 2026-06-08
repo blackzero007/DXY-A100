@@ -1,8 +1,10 @@
 import { useState, useRef } from 'react';
-import { Save, Copy, Check, Layers, Download, FileText, Share2 } from 'lucide-react';
+import { Save, Copy, Check, Layers, Download, FileText, Share2, Mail } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import type { MultiRoundResult } from '@/types';
 import { encodeShareUrl, copyToClipboard } from '@/utils/share';
+import { formatMultiRoundResultToHtml, sendEmail, generateEmailSubject } from '@/utils/email';
+import { EmailModal } from './EmailModal';
 
 interface MultiRoundResultDisplayProps {
   result: MultiRoundResult | null;
@@ -17,6 +19,7 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingAll, setIsExportingAll] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const posterRef = useRef<HTMLDivElement>(null);
   const allPosterRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +120,15 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
     }
   };
 
+  const handleSendEmail = async (email: string): Promise<{ success: boolean; message: string }> => {
+    if (!result) {
+      return { success: false, message: '没有可发送的分组结果' };
+    }
+    const htmlContent = formatMultiRoundResultToHtml(result);
+    const subject = generateEmailSubject('multi');
+    return await sendEmail(email, subject, htmlContent);
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800/50 dark:backdrop-blur-sm rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700/50 transition-colors duration-300">
       <div className="flex items-center justify-between mb-4">
@@ -153,6 +165,13 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
           >
             {shareCopied ? <Check className="w-4 h-4 text-green-500" /> : <Share2 className="w-4 h-4" />}
             {shareCopied ? '已复制' : '分享'}
+          </button>
+          <button
+            onClick={() => setIsEmailModalOpen(true)}
+            className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
+          >
+            <Mail className="w-4 h-4" />
+            发送邮箱
           </button>
           <button
             onClick={onSave}
@@ -240,6 +259,13 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
           >
             {shareCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
             {shareCopied ? '链接已复制' : '分享链接'}
+          </button>
+          <button
+            onClick={() => setIsEmailModalOpen(true)}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm bg-indigo-500 text-white hover:bg-indigo-600 rounded-lg transition-all shadow-md hover:shadow-lg"
+          >
+            <Mail className="w-4 h-4" />
+            发送到邮箱
           </button>
         </div>
       </div>
@@ -350,6 +376,13 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false }: Multi
           <p className="text-xs text-gray-300 mt-1">🎲 抽签分组工具 · 让分组更有趣</p>
         </div>
       </div>
+
+      <EmailModal
+        isOpen={isEmailModalOpen}
+        onClose={() => setIsEmailModalOpen(false)}
+        onSend={handleSendEmail}
+        title="发送多轮分组结果到邮箱"
+      />
     </div>
   );
 }
