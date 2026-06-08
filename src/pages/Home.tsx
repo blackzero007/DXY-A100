@@ -6,6 +6,7 @@ import { ConstraintSettings } from '@/components/ConstraintSettings';
 import { GroupResultDisplay } from '@/components/GroupResultDisplay';
 import { HistoryList } from '@/components/HistoryList';
 import { DrawAnimation } from '@/components/DrawAnimation';
+import { SoundToggle } from '@/components/SoundToggle';
 import { parseNames, groupMembersWithConstraints, checkConstraintsFeasibility } from '@/utils/grouping';
 import { getHistory, addHistoryItem, removeHistoryItem, clearHistory, generateId } from '@/utils/storage';
 import { useTheme } from '@/hooks/useTheme';
@@ -163,7 +164,10 @@ export default function Home() {
       </main>
 
       <footer className={`text-center py-6 text-sm transition-colors duration-300 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-        <p>🎲 抽签分组工具 · 让分组更有趣</p>
+        <div className="flex items-center justify-center gap-3">
+          <SoundToggle isDark={isDark} />
+          <p>🎲 抽签分组工具 · 让分组更有趣</p>
+        </div>
       </footer>
     </div>
   );

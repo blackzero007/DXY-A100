@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
+import { useSound } from '@/hooks/useSound';
 
 interface DrawAnimationProps {
   members: string[];
@@ -14,11 +15,66 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
   const [phase, setPhase] = useState<'idle' | 'rolling' | 'revealing' | 'done'>('idle');
   const intervalRef = useRef<number | null>(null);
   const timeoutRef = useRef<number | null>(null);
+  const phaseRef = useRef(phase);
+  const membersRef = useRef(members);
+  const { playRollingSound, stopRollingSound, playCelebrateSound } = useSound();
+  const startRevealRef = useRef<() => void>(() => {});
+  const playCelebrateSoundRef = useRef(playCelebrateSound);
+  const stopRollingSoundRef = useRef(stopRollingSound);
+  const playRollingSoundRef = useRef(playRollingSound);
 
   useEffect(() => {
-    if (isDrawing && phase === 'idle') {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
+    membersRef.current = members;
+  }, [members]);
+
+  useEffect(() => {
+    playCelebrateSoundRef.current = playCelebrateSound;
+  }, [playCelebrateSound]);
+
+  useEffect(() => {
+    stopRollingSoundRef.current = stopRollingSound;
+  }, [stopRollingSound]);
+
+  useEffect(() => {
+    playRollingSoundRef.current = playRollingSound;
+  }, [playRollingSound]);
+
+  const revealGroup = useCallback((index: number) => {
+    if (index >= groups.length) {
+      setPhase('done');
+      playCelebrateSoundRef.current();
+      timeoutRef.current = window.setTimeout(() => {
+        onComplete();
+      }, 500);
+      return;
+    }
+
+    timeoutRef.current = window.setTimeout(() => {
+      setRevealedGroups(prev => [...prev, groups[index]]);
+      revealGroup(index + 1);
+    }, 400);
+  }, [groups, onComplete]);
+
+  const startReveal = useCallback(() => {
+    setPhase('revealing');
+    setCurrentName('');
+    stopRollingSoundRef.current();
+    revealGroup(0);
+  }, [revealGroup]);
+
+  useEffect(() => {
+    startRevealRef.current = startReveal;
+  }, [startReveal]);
+
+  useEffect(() => {
+    if (isDrawing && phaseRef.current === 'idle') {
       setPhase('rolling');
       setRevealedGroups([]);
+      playRollingSoundRef.current();
 
       let index = 0;
       const rollDuration = 2000;
@@ -27,8 +83,9 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
       let count = 0;
 
       intervalRef.current = window.setInterval(() => {
-        index = Math.floor(Math.random() * members.length);
-        setCurrentName(members[index]);
+        const currentMembers = membersRef.current;
+        index = Math.floor(Math.random() * currentMembers.length);
+        setCurrentName(currentMembers[index]);
         count++;
 
         if (count >= iterations) {
@@ -36,7 +93,7 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
             clearInterval(intervalRef.current);
             intervalRef.current = null;
           }
-          startReveal();
+          startRevealRef.current();
         }
       }, interval);
     }
@@ -51,34 +108,14 @@ export function DrawAnimation({ members, groups, isDrawing, onComplete }: DrawAn
     };
   }, [isDrawing]);
 
-  const startReveal = () => {
-    setPhase('revealing');
-    setCurrentName('');
-    revealGroup(0);
-  };
-
-  const revealGroup = (index: number) => {
-    if (index >= groups.length) {
-      setPhase('done');
-      timeoutRef.current = window.setTimeout(() => {
-        onComplete();
-      }, 500);
-      return;
-    }
-
-    timeoutRef.current = window.setTimeout(() => {
-      setRevealedGroups(prev => [...prev, groups[index]]);
-      revealGroup(index + 1);
-    }, 400);
-  };
-
   useEffect(() => {
     if (!isDrawing && phase !== 'idle') {
       setPhase('idle');
       setRevealedGroups([]);
       setCurrentName('');
+      stopRollingSound();
     }
-  }, [isDrawing]);
+  }, [isDrawing, phase, stopRollingSound]);
 
   if (!isDrawing && phase === 'idle') {
     return null;
