@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { History, ChevronDown, ChevronUp, Trash2, Calendar, Users } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { History, ChevronDown, ChevronUp, Trash2, Calendar, Users, Search, X } from 'lucide-react';
 import type { GroupResult } from '@/types';
 
 interface HistoryListProps {
@@ -10,9 +10,24 @@ interface HistoryListProps {
 
 export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const toggleExpand = (id: string) => {
     setExpandedId(prev => prev === id ? null : id);
+  };
+
+  const filteredHistory = useMemo(() => {
+    if (!searchQuery.trim()) return history;
+    const query = searchQuery.toLowerCase().trim();
+    return history.filter(item =>
+      item.groups.some(group =>
+        group.some(name => name.toLowerCase().includes(query))
+      )
+    );
+  }, [history, searchQuery]);
+
+  const clearSearch = () => {
+    setSearchQuery('');
   };
 
   const formatDate = (dateStr: string) => {
@@ -34,10 +49,12 @@ export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps)
           </div>
           <div>
             <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100">历史记录</h2>
-            <p className="text-xs text-gray-400 dark:text-gray-500">共 {history.length} 条记录</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500">
+              {searchQuery.trim() ? `找到 ${filteredHistory.length} 条结果` : `共 ${history.length} 条记录`}
+            </p>
           </div>
         </div>
-        {history.length > 0 && (
+        {history.length > 0 && !searchQuery.trim() && (
           <button
             onClick={onClearAll}
             className="text-sm text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors flex items-center gap-1"
@@ -48,6 +65,27 @@ export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps)
         )}
       </div>
 
+      {history.length > 0 && (
+        <div className="relative mb-4">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="搜索人名..."
+            className="w-full pl-10 pr-10 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600/50 rounded-xl text-sm text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-400/50 focus:border-primary-400/50 transition-all"
+          />
+          {searchQuery && (
+            <button
+              onClick={clearSearch}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 p-0.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
+
       {history.length === 0 ? (
         <div className="h-40 flex items-center justify-center">
           <div className="text-center text-gray-400 dark:text-gray-500">
@@ -56,9 +94,17 @@ export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps)
             <p className="text-xs mt-1">保存分组后将显示在这里</p>
           </div>
         </div>
+      ) : filteredHistory.length === 0 ? (
+        <div className="h-40 flex items-center justify-center">
+          <div className="text-center text-gray-400 dark:text-gray-500">
+            <div className="text-4xl mb-2">🔍</div>
+            <p className="text-sm">未找到匹配的记录</p>
+            <p className="text-xs mt-1">尝试更换关键词再试试看</p>
+          </div>
+        </div>
       ) : (
         <div className="space-y-2 max-h-96 overflow-y-auto pr-2">
-          {history.map((item, index) => (
+          {filteredHistory.map((item, index) => (
             <div
               key={item.id}
               className="border border-gray-100 dark:border-gray-700/50 rounded-xl overflow-hidden hover:border-gray-200 dark:hover:border-gray-600/50 transition-colors"
