@@ -1,5 +1,6 @@
-import { Save, Copy, Check, Users } from 'lucide-react';
-import { useState } from 'react';
+import { Save, Copy, Check, Users, Image as ImageIcon, Download } from 'lucide-react';
+import { useState, useRef } from 'react';
+import html2canvas from 'html2canvas';
 import type { GroupResult } from '@/types';
 
 interface GroupResultDisplayProps {
@@ -10,6 +11,8 @@ interface GroupResultDisplayProps {
 
 export function GroupResultDisplay({ result, onSave, saved = false }: GroupResultDisplayProps) {
   const [copied, setCopied] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const posterRef = useRef<HTMLDivElement>(null);
 
   if (!result) {
     return (
@@ -40,6 +43,29 @@ export function GroupResultDisplay({ result, onSave, saved = false }: GroupResul
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleExportImage = async () => {
+    if (!posterRef.current || isExporting) return;
+
+    setIsExporting(true);
+    try {
+      const canvas = await html2canvas(posterRef.current, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+      });
+
+      const link = document.createElement('a');
+      link.download = `分组结果_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (error) {
+      console.error('导出图片失败:', error);
+      alert('导出图片失败，请重试');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800/50 dark:backdrop-blur-sm rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700/50 transition-colors duration-300">
       <div className="flex items-center justify-between mb-4">
@@ -54,13 +80,21 @@ export function GroupResultDisplay({ result, onSave, saved = false }: GroupResul
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <button
             onClick={handleCopy}
             className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
           >
             {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
             {copied ? '已复制' : '复制'}
+          </button>
+          <button
+            onClick={handleExportImage}
+            disabled={isExporting}
+            className="flex items-center gap-1 px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isExporting ? <Download className="w-4 h-4 animate-bounce" /> : <ImageIcon className="w-4 h-4" />}
+            {isExporting ? '导出中...' : '导出图片'}
           </button>
           <button
             onClick={onSave}
@@ -107,6 +141,58 @@ export function GroupResultDisplay({ result, onSave, saved = false }: GroupResul
             </div>
           </div>
         ))}
+      </div>
+
+      <div
+        ref={posterRef}
+        className="fixed left-[-9999px] top-0 w-[600px] bg-gradient-to-br from-orange-50 via-white to-amber-50 p-8"
+        style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
+      >
+        <div className="text-center mb-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary-400 to-primary-600 rounded-2xl shadow-lg mb-4">
+            <span className="text-3xl">🎲</span>
+          </div>
+          <h1 className="text-2xl font-bold text-gray-800 mb-1">抽签分组结果</h1>
+          <p className="text-sm text-gray-500">
+            共 {result.groups.length} 组 · {result.totalMembers} 人 · 每组 {result.groupSize} 人
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          {result.groups.map((group, groupIndex) => (
+            <div
+              key={groupIndex}
+              className="bg-gradient-to-r from-primary-50 to-orange-50 rounded-xl p-4 border border-primary-100"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-bold text-primary-600 flex items-center gap-2">
+                  <span className="w-6 h-6 bg-primary-500 text-white rounded-full flex items-center justify-center text-xs">
+                    {groupIndex + 1}
+                  </span>
+                  第 {groupIndex + 1} 组
+                </span>
+                <span className="text-xs text-gray-400">{group.length} 人</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {group.map((name, nameIndex) => (
+                  <span
+                    key={nameIndex}
+                    className="px-3 py-1.5 bg-white rounded-full text-sm text-gray-700 shadow-sm border border-gray-100"
+                  >
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 pt-4 border-t border-gray-200 text-center">
+          <p className="text-xs text-gray-400">
+            生成时间：{new Date(result.createdAt).toLocaleString('zh-CN')}
+          </p>
+          <p className="text-xs text-gray-300 mt-1">🎲 抽签分组工具 · 让分组更有趣</p>
+        </div>
       </div>
     </div>
   );
