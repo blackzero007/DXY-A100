@@ -44,7 +44,7 @@ export function GroupSettings({
           <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
             每组人数
           </label>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 mb-3">
             <input
               type="number"
               min="1"
@@ -53,6 +53,21 @@ export function GroupSettings({
               className="w-24 px-4 py-3 border border-gray-200 dark:border-gray-600/50 dark:bg-gray-900/50 rounded-xl text-center text-lg font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-all"
             />
             <span className="text-gray-500 dark:text-gray-400">人 / 组</span>
+          </div>
+          <div className="flex gap-2">
+            {[2, 3, 4, 5, 6].map((size) => (
+              <button
+                key={size}
+                onClick={() => onGroupSizeChange(size)}
+                className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all ${
+                  groupSize === size
+                    ? 'bg-primary-500 text-white shadow-md'
+                    : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600/50'
+                }`}
+              >
+                {size}人/组
+              </button>
+            ))}
           </div>
         </div>
 
