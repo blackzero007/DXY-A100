@@ -31,14 +31,14 @@ export function findGroupIndex(groups: string[][], member: string): number {
 export function validateMutexRule(groups: string[][], rule: ConstraintRule): boolean {
   if (rule.members.length < 2) return true;
 
-  const firstMember = rule.members[0];
-  const groupIndex = findGroupIndex(groups, firstMember);
-  if (groupIndex === -1) return true;
-
-  for (let i = 1; i < rule.members.length; i++) {
-    if (groups[groupIndex].includes(rule.members[i])) {
+  const seenGroupIndices = new Set<number>();
+  for (const member of rule.members) {
+    const groupIndex = findGroupIndex(groups, member);
+    if (groupIndex === -1) continue;
+    if (seenGroupIndices.has(groupIndex)) {
       return false;
     }
+    seenGroupIndices.add(groupIndex);
   }
 
   return true;

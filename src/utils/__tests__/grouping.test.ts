@@ -266,6 +266,26 @@ describe('validateMutexRule', () => {
     expect(validateMutexRule(groups, mutexRule)).toBe(false);
   });
 
+  it('should return false when two mutex members (not the first) are in the same group', () => {
+    const groups = [['a', 'x'], ['b', 'c', 'y']];
+    expect(validateMutexRule(groups, mutexRule)).toBe(false);
+  });
+
+  it('should return false when multiple pairs of mutex members share groups', () => {
+    const groups = [['a', 'b'], ['c', 'd']];
+    const fourMemberRule: ConstraintRule = {
+      id: 'four-mutex',
+      type: 'mutex',
+      members: ['a', 'b', 'c', 'd'],
+    };
+    expect(validateMutexRule(groups, fourMemberRule)).toBe(false);
+  });
+
+  it('should return true for three members all in different groups', () => {
+    const groups = [['a'], ['b'], ['c']];
+    expect(validateMutexRule(groups, mutexRule)).toBe(true);
+  });
+
   it('should return true for rule with fewer than 2 members', () => {
     const singleMemberRule: ConstraintRule = {
       id: 'single',
@@ -433,16 +453,19 @@ describe('groupMembersWithConstraints', () => {
     expect(result.groups.flat().sort()).toEqual(members.sort());
   });
 
-  it('should satisfy mutex rules when possible', () => {
+  it('should satisfy three-person mutex rules when possible', () => {
     const constraints: Constraints = {
       mutexRules: [
-        { id: 'm1', type: 'mutex', members: ['a', 'b', 'c', 'd'] },
+        { id: 'm1', type: 'mutex', members: ['a', 'b', 'c'] },
       ],
       sameGroupRules: [],
     };
-    const result = groupMembersWithConstraints(members, 4, constraints);
+    const result = groupMembersWithConstraints(members, 2, constraints);
     expect(result.success).toBe(true);
     expect(validateConstraints(result.groups, constraints)).toBe(true);
+    const groupIndices = ['a', 'b', 'c'].map(m => findGroupIndex(result.groups, m));
+    const uniqueIndices = new Set(groupIndices);
+    expect(uniqueIndices.size).toBe(3);
   });
 
   it('should satisfy same-group rules when possible', () => {
