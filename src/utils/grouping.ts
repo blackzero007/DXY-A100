@@ -17,9 +17,38 @@ export function groupMembers(members: string[], groupSize: number): string[][] {
   return groups;
 }
 
+export function isValidName(name: string): boolean {
+  if (!name || name.length === 0) return false;
+
+  const trimmed = name.trim();
+  if (trimmed.length === 0) return false;
+
+  if (/^<|>$/.test(trimmed)) return false;
+
+  if (/<[^>]*>/.test(trimmed)) {
+    const textOnly = trimmed.replace(/<[^>]*>/g, '').trim();
+    if (textOnly.length === 0) return false;
+  }
+
+  const hasLetterOrChinese = /[\u4e00-\u9fa5a-zA-Z]/.test(trimmed);
+  if (!hasLetterOrChinese) return false;
+
+  return true;
+}
+
+export function cleanName(name: string): string {
+  let cleaned = name.trim();
+
+  cleaned = cleaned.replace(/<[^>]*>/g, '');
+
+  cleaned = cleaned.replace(/^[\s\-\_\.\,\;\:\!@#\$%\^&\*\(\)\[\]\{\}\|\=\+\~\`\'\"\·\u3000\u3001\u300a\u300b\u300c\u300d\u300e\u300f\u3010\u3011\u3014\u3015\u3016\u3017\u3018\u3019\uff08\uff09\uff3b\uff3d\uff5b\uff5d]+|[\s\-\_\.\,\;\:\!@#\$%\^&\*\(\)\[\]\{\}\|\=\+\~\`\'\"\·\u3000\u3001\u300a\u300b\u300c\u300d\u300e\u300f\u3010\u3011\u3014\u3015\u3016\u3017\u3018\u3019\uff08\uff09\uff3b\uff3d\uff5b\uff5d]+$/g, '');
+
+  return cleaned.trim();
+}
+
 export function parseNames(input: string): string[] {
   return input
-    .split(/[\n,，\s]+/)
-    .map(name => name.trim())
-    .filter(name => name.length > 0);
+    .split(/[\n,，、\s]+/)
+    .map(name => cleanName(name))
+    .filter(name => isValidName(name));
 }
