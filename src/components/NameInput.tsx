@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo } from 'react';
-import { Users, Trash2, Upload, Check, ClipboardList } from 'lucide-react';
+import { Users, Trash2, Upload, Check, ClipboardList, AlertTriangle } from 'lucide-react';
 import { parseNames } from '@/utils/grouping';
 import { TemplateLibrary } from './TemplateLibrary';
 import { cn } from '@/lib/utils';
@@ -29,11 +29,44 @@ export function NameInput({
 }: NameInputProps) {
   const [importSuccess, setImportSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const highlightRef = useRef<HTMLDivElement>(null);
+
+  const allNames = useMemo(() => parseNames(value), [value]);
 
   const members = useMemo(() => {
-    const names = parseNames(value);
-    return [...new Set(names)];
-  }, [value]);
+    return [...new Set(allNames)];
+  }, [allNames]);
+
+  const duplicateCount = useMemo(() => {
+    return allNames.length - members.length;
+  }, [allNames, members]);
+
+  const duplicateNameSet = useMemo(() => {
+    const seen = new Set<string>();
+    const duplicates = new Set<string>();
+    allNames.forEach((name) => {
+      if (seen.has(name)) {
+        duplicates.add(name);
+      } else {
+        seen.add(name);
+      }
+    });
+    return duplicates;
+  }, [allNames]);
+
+  const lines = useMemo(() => value.split('\n'), [value]);
+
+  const duplicateLineIndices = useMemo(() => {
+    const indices: number[] = [];
+    lines.forEach((line, index) => {
+      const namesInLine = parseNames(line);
+      if (namesInLine.some((name) => duplicateNameSet.has(name))) {
+        indices.push(index);
+      }
+    });
+    return indices;
+  }, [lines, duplicateNameSet]);
 
   const checkedInSet = useMemo(
     () => new Set(checkedInMembers),
@@ -54,6 +87,13 @@ export function NameInput({
     });
     return { checked, unchecked };
   }, [members, checkedInSet]);
+
+  const handleScroll = () => {
+    if (textareaRef.current && highlightRef.current) {
+      highlightRef.current.scrollTop = textareaRef.current.scrollTop;
+      highlightRef.current.scrollLeft = textareaRef.current.scrollLeft;
+    }
+  };
 
   const handleClear = () => {
     onChange('');
@@ -148,9 +188,17 @@ export function NameInput({
         </div>
         <div className="flex items-center gap-3">
           {!checkInMode && (
-            <span className="text-sm text-gray-500 dark:text-gray-400">
-              共 <span className="font-bold text-primary-600 dark:text-primary-400 text-lg">{count}</span> 人
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-500 dark:text-gray-400">
+                共 <span className="font-bold text-primary-600 dark:text-primary-400 text-lg">{count}</span> 人
+              </span>
+              {duplicateCount > 0 && (
+                <div className="flex items-center gap-1 text-orange-500 dark:text-orange-400">
+                  <AlertTriangle className="w-4 h-4" />
+                  <span className="text-xs font-medium">包含 {duplicateCount} 个重复项</span>
+                </div>
+              )}
+            </div>
           )}
           {checkInMode && checkedInCount > 0 && (
             <span className="text-sm font-bold text-green-600 dark:text-green-400">
@@ -266,12 +314,34 @@ export function NameInput({
         </div>
       ) : (
         <>
-          <textarea
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="请输入人员名单，每行一个姓名，或用逗号/空格分隔&#10;&#10;例如：&#10;张三&#10;李四&#10;王五"
-            className="w-full h-48 p-4 border border-gray-200 dark:border-gray-600/50 dark:bg-gray-900/50 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-all text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500"
-          />
+          <div className="relative w-full h-48">
+            <div
+              ref={highlightRef}
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-48 p-4 border border-gray-200 dark:border-gray-600/50 dark:bg-gray-900/50 rounded-xl overflow-auto pointer-events-none font-sans text-base leading-normal scrollbar-thin"
+            >
+              {lines.map((line, index) => (
+                <div
+                  key={index}
+                  className={cn(
+                    'min-h-[1.5rem] text-transparent whitespace-pre-wrap break-words',
+                    duplicateLineIndices.includes(index) &&
+                      'bg-red-100 dark:bg-red-900/30'
+                  )}
+                >
+                  {line || '\u00A0'}
+                </div>
+              ))}
+            </div>
+            <textarea
+              ref={textareaRef}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              onScroll={handleScroll}
+              placeholder="请输入人员名单，每行一个姓名，或用逗号/空格分隔&#10;&#10;例如：&#10;张三&#10;李四&#10;王五"
+              className="relative w-full h-48 p-4 bg-transparent rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-primary-400 transition-all text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 font-sans text-base leading-normal"
+            />
+          </div>
           <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
             提示：支持换行、逗号、空格分隔，自动去重，支持从 .txt/.csv 文件导入
           </p>
