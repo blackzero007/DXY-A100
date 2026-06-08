@@ -141,6 +141,38 @@ export function GroupResultDisplay({ result, onSave, saved = false }: GroupResul
             </div>
           </div>
         ))}
+
+        <div className="flex justify-center gap-2 pt-2 pb-1">
+          <button
+            onClick={handleCopy}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
+          >
+            {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+            {copied ? '已复制' : '复制结果'}
+          </button>
+          <button
+            onClick={handleExportImage}
+            disabled={isExporting}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm bg-gradient-to-r from-primary-500 to-orange-500 text-white hover:from-primary-600 hover:to-orange-600 rounded-lg transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isExporting ? <Download className="w-4 h-4 animate-bounce" /> : <ImageIcon className="w-4 h-4" />}
+            {isExporting ? '导出中...' : '导出图片'}
+          </button>
+          <button
+            onClick={onSave}
+            disabled={saved}
+            className={`
+              flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg transition-all
+              ${saved
+                ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 cursor-default'
+                : 'bg-gray-100 dark:bg-gray-700/50 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600/50'
+              }
+            `}
+          >
+            <Save className="w-4 h-4" />
+            {saved ? '已保存' : '保存'}
+          </button>
+        </div>
       </div>
 
       <div
