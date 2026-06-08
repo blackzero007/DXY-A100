@@ -69,7 +69,7 @@ describe('isValidName', () => {
     expect(isValidName('456789')).toBe(false);
   });
 
-  it('should return false for HTML tag fragments', () => {
+  it('should return false for any string containing angle brackets', () => {
     expect(isValidName('<div>')).toBe(false);
     expect(isValidName('</span>')).toBe(false);
     expect(isValidName('<img')).toBe(false);
@@ -77,6 +77,8 @@ describe('isValidName', () => {
     expect(isValidName('<br/>')).toBe(false);
     expect(isValidName('<>')).toBe(false);
     expect(isValidName('</>')).toBe(false);
+    expect(isValidName('<span>张三</span>')).toBe(false);
+    expect(isValidName('张三<div>李四')).toBe(false);
   });
 
   it('should return true for valid Chinese names', () => {
@@ -173,10 +175,10 @@ describe('parseNames', () => {
     expect(result).toEqual(['张三', '李四', '王五']);
   });
 
-  it('should clean names with HTML tags embedded', () => {
+  it('should filter out entries containing HTML tags entirely', () => {
     const input = '<span>张三</span>\n<div>李四</div>\n王五<br/>';
     const result = parseNames(input);
-    expect(result).toEqual(['张三', '李四', '王五']);
+    expect(result).toEqual([]);
   });
 
   it('should handle mixed separators and invalid entries', () => {
@@ -193,7 +195,7 @@ describe('parseNames', () => {
       <span>周九</span>
     `;
     const result = parseNames(input);
-    expect(result).toEqual(['张三', '李四', '王五', '赵六', '钱七', '孙八', '周九']);
+    expect(result).toEqual(['张三', '李四', '王五', '赵六', '钱七', '孙八']);
   });
 
   it('should handle CSV-style input with headers', () => {

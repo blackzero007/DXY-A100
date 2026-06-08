@@ -23,12 +23,7 @@ export function isValidName(name: string): boolean {
   const trimmed = name.trim();
   if (trimmed.length === 0) return false;
 
-  if (/^<|>$/.test(trimmed)) return false;
-
-  if (/<[^>]*>/.test(trimmed)) {
-    const textOnly = trimmed.replace(/<[^>]*>/g, '').trim();
-    if (textOnly.length === 0) return false;
-  }
+  if (/[<>]/.test(trimmed)) return false;
 
   const hasLetterOrChinese = /[\u4e00-\u9fa5a-zA-Z]/.test(trimmed);
   if (!hasLetterOrChinese) return false;
@@ -49,6 +44,7 @@ export function cleanName(name: string): string {
 export function parseNames(input: string): string[] {
   return input
     .split(/[\n,，、\s]+/)
+    .filter(raw => !/[<>]/.test(raw))
     .map(name => cleanName(name))
     .filter(name => isValidName(name));
 }
