@@ -129,6 +129,19 @@ export default function Home() {
     setCheckInMode(enabled);
   };
 
+  useEffect(() => {
+    if (activeMembers.length === 0) return;
+
+    if (groupMode === 'byCount' && groupCount > 0) {
+      const size = Math.ceil(activeMembers.length / groupCount);
+      setGroupSize(Math.max(1, size));
+    } else if (groupMode === 'bySize' && groupSize > 0) {
+      const count = Math.ceil(activeMembers.length / groupSize);
+      setGroupCount(Math.max(1, count));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeMembers.length, groupMode]);
+
   const handleGroupModeChange = (mode: GroupMode) => {
     setGroupMode(mode);
     if (mode === 'byCount' && activeMembers.length > 0) {
