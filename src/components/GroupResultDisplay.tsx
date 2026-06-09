@@ -23,6 +23,7 @@ export function GroupResultDisplay({ result, onSave, saved = false, onRedraw, on
   const [editingGroupName, setEditingGroupName] = useState('');
   const posterRef = useRef<HTMLDivElement>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
+  const isCancellingRef = useRef(false);
 
   useEffect(() => {
     if (editingGroupIndex !== null && editInputRef.current) {
@@ -44,6 +45,11 @@ export function GroupResultDisplay({ result, onSave, saved = false, onRedraw, on
   };
 
   const handleSaveGroupName = () => {
+    if (isCancellingRef.current) {
+      isCancellingRef.current = false;
+      return;
+    }
+
     if (editingGroupIndex === null || !result) return;
 
     const newName = editingGroupName.trim();
@@ -65,7 +71,12 @@ export function GroupResultDisplay({ result, onSave, saved = false, onRedraw, on
   };
 
   const handleCancelEditGroupName = () => {
+    isCancellingRef.current = false;
     setEditingGroupIndex(null);
+  };
+
+  const handleStartCancel = () => {
+    isCancellingRef.current = true;
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -254,6 +265,7 @@ export function GroupResultDisplay({ result, onSave, saved = false, onRedraw, on
                     <Check className="w-4 h-4" />
                   </button>
                   <button
+                    onMouseDown={handleStartCancel}
                     onClick={handleCancelEditGroupName}
                     className="p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
                     title="取消"
