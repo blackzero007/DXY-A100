@@ -12,12 +12,14 @@ import { parseNames, groupMembersWithConstraints, checkConstraintsFeasibility, g
 import { getHistory, addHistoryItem, removeHistoryItem, removeHistoryItems, clearHistory, generateId, updateHistoryItem, toggleFavorite } from '@/utils/storage';
 import { decodeShareUrl, clearShareParam } from '@/utils/share';
 import { useTheme } from '@/hooks/useTheme';
-import type { GroupResult, Constraints, MultiRoundResult, DrawMode } from '@/types';
+import type { GroupResult, Constraints, MultiRoundResult, DrawMode, GroupMode } from '@/types';
 
 export default function Home() {
   const { toggleTheme, isDark } = useTheme();
   const [nameInput, setNameInput] = useState('');
   const [groupSize, setGroupSize] = useState(4);
+  const [groupCount, setGroupCount] = useState(3);
+  const [groupMode, setGroupMode] = useState<GroupMode>('bySize');
   const [members, setMembers] = useState<string[]>([]);
   const [currentResult, setCurrentResult] = useState<GroupResult | null>(null);
   const [multiRoundResult, setMultiRoundResult] = useState<MultiRoundResult | null>(null);
@@ -125,6 +127,33 @@ export default function Home() {
 
   const handleCheckInModeChange = (enabled: boolean) => {
     setCheckInMode(enabled);
+  };
+
+  const handleGroupModeChange = (mode: GroupMode) => {
+    setGroupMode(mode);
+    if (mode === 'byCount' && activeMembers.length > 0) {
+      const count = Math.ceil(activeMembers.length / groupSize);
+      setGroupCount(Math.max(1, count));
+    } else if (mode === 'bySize' && activeMembers.length > 0 && groupCount > 0) {
+      const size = Math.ceil(activeMembers.length / groupCount);
+      setGroupSize(Math.max(1, size));
+    }
+  };
+
+  const handleGroupCountChange = (count: number) => {
+    setGroupCount(count);
+    if (groupMode === 'byCount' && activeMembers.length > 0) {
+      const size = Math.ceil(activeMembers.length / count);
+      setGroupSize(Math.max(1, size));
+    }
+  };
+
+  const handleGroupSizeChange = (size: number) => {
+    setGroupSize(size);
+    if (groupMode === 'bySize' && activeMembers.length > 0) {
+      const count = Math.ceil(activeMembers.length / size);
+      setGroupCount(Math.max(1, count));
+    }
   };
 
   const handleStartDraw = () => {
@@ -302,7 +331,11 @@ export default function Home() {
             />
             <GroupSettings
               groupSize={groupSize}
-              onGroupSizeChange={setGroupSize}
+              onGroupSizeChange={handleGroupSizeChange}
+              groupCount={groupCount}
+              onGroupCountChange={handleGroupCountChange}
+              groupMode={groupMode}
+              onGroupModeChange={handleGroupModeChange}
               totalMembers={activeMembers.length}
               onStartDraw={handleStartDraw}
               disabled={activeMembers.length < 2}

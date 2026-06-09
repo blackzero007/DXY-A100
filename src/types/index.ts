@@ -19,6 +19,8 @@ export interface MultiRoundResult {
 
 export type DrawMode = 'single' | 'multi';
 
+export type GroupMode = 'bySize' | 'byCount';
+
 export type DrawStatus = 'idle' | 'drawing' | 'done';
 
 export type ConstraintType = 'mutex' | 'same-group';

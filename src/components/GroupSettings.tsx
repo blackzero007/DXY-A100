@@ -1,11 +1,15 @@
-import { Shuffle, Users, Layers, Gauge } from 'lucide-react';
-import type { DrawMode } from '@/types';
+import { Shuffle, Users, Layers, Gauge, Hash } from 'lucide-react';
+import type { DrawMode, GroupMode } from '@/types';
 
 export type AnimationSpeed = 'slow' | 'medium' | 'fast';
 
 interface GroupSettingsProps {
   groupSize: number;
   onGroupSizeChange: (size: number) => void;
+  groupCount?: number;
+  onGroupCountChange?: (count: number) => void;
+  groupMode?: GroupMode;
+  onGroupModeChange?: (mode: GroupMode) => void;
   totalMembers: number;
   onStartDraw: () => void;
   disabled: boolean;
@@ -21,6 +25,10 @@ interface GroupSettingsProps {
 export function GroupSettings({
   groupSize,
   onGroupSizeChange,
+  groupCount = 3,
+  onGroupCountChange,
+  groupMode = 'bySize',
+  onGroupModeChange,
   totalMembers,
   onStartDraw,
   disabled,
@@ -32,9 +40,13 @@ export function GroupSettings({
   animationSpeed = 'medium',
   onAnimationSpeedChange,
 }: GroupSettingsProps) {
-  const groupCount = totalMembers > 0 && groupSize > 0
-    ? Math.ceil(totalMembers / groupSize)
-    : 0;
+  const computedGroupCount = groupMode === 'bySize'
+    ? (totalMembers > 0 && groupSize > 0 ? Math.ceil(totalMembers / groupSize) : 0)
+    : groupCount;
+
+  const computedGroupSize = groupMode === 'byCount'
+    ? (totalMembers > 0 && groupCount > 0 ? Math.ceil(totalMembers / groupCount) : 0)
+    : groupSize;
 
   const speedOptions: { value: AnimationSpeed; label: string }[] = [
     { value: 'slow', label: '慢' },
@@ -52,50 +64,125 @@ export function GroupSettings({
       </div>
 
       <div className="space-y-5">
-        <div>
-          <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
-            每组人数
-          </label>
-          <div className="flex items-center gap-3 mb-3">
-            <input
-              type="number"
-              min="1"
-              value={groupSize}
-              onChange={(e) => onGroupSizeChange(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-24 px-4 py-3 border border-gray-200 dark:border-gray-600/50 dark:bg-gray-900/50 rounded-xl text-center text-lg font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-all"
-            />
-            <span className="text-gray-500 dark:text-gray-400">人 / 组</span>
-          </div>
-          <div className="flex gap-2">
-            {[2, 3, 4, 5, 6].map((size) => (
+        {onGroupModeChange && (
+          <div>
+            <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+              分组方式
+            </label>
+            <div className="flex gap-2">
               <button
-                key={size}
-                onClick={() => onGroupSizeChange(size)}
-                className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all ${
-                  groupSize === size
+                onClick={() => onGroupModeChange('bySize')}
+                className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all ${
+                  groupMode === 'bySize'
                     ? 'bg-primary-500 text-white shadow-md'
                     : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600/50'
                 }`}
               >
-                {size}人/组
+                按每组人数
               </button>
-            ))}
+              <button
+                onClick={() => onGroupModeChange('byCount')}
+                className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all ${
+                  groupMode === 'byCount'
+                    ? 'bg-primary-500 text-white shadow-md'
+                    : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600/50'
+                }`}
+              >
+                按组数
+              </button>
+            </div>
           </div>
-        </div>
+        )}
+
+        {groupMode === 'bySize' ? (
+          <div>
+            <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+              每组人数
+            </label>
+            <div className="flex items-center gap-3 mb-3">
+              <input
+                type="number"
+                min="1"
+                value={groupSize}
+                onChange={(e) => onGroupSizeChange(Math.max(1, parseInt(e.target.value) || 1))}
+                className="w-24 px-4 py-3 border border-gray-200 dark:border-gray-600/50 dark:bg-gray-900/50 rounded-xl text-center text-lg font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-all"
+              />
+              <span className="text-gray-500 dark:text-gray-400">人 / 组</span>
+            </div>
+            <div className="flex gap-2">
+              {[2, 3, 4, 5, 6].map((size) => (
+                <button
+                  key={size}
+                  onClick={() => onGroupSizeChange(size)}
+                  className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all ${
+                    groupSize === size
+                      ? 'bg-primary-500 text-white shadow-md'
+                      : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600/50'
+                  }`}
+                >
+                  {size}人/组
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+              总组数
+            </label>
+            <div className="flex items-center gap-3 mb-3">
+              <input
+                type="number"
+                min="1"
+                value={groupCount}
+                onChange={(e) => onGroupCountChange?.(Math.max(1, parseInt(e.target.value) || 1))}
+                className="w-24 px-4 py-3 border border-gray-200 dark:border-gray-600/50 dark:bg-gray-900/50 rounded-xl text-center text-lg font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-all"
+              />
+              <span className="text-gray-500 dark:text-gray-400">组</span>
+            </div>
+            <div className="flex gap-2">
+              {[2, 3, 4, 5, 6].map((count) => (
+                <button
+                  key={count}
+                  onClick={() => onGroupCountChange?.(count)}
+                  className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all ${
+                    groupCount === count
+                      ? 'bg-primary-500 text-white shadow-md'
+                      : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600/50'
+                  }`}
+                >
+                  {count}组
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="bg-primary-50 dark:bg-primary-900/20 rounded-xl p-4 transition-colors duration-300">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-primary-500 dark:text-primary-400" />
-              <span className="text-sm text-gray-600 dark:text-gray-300">预计分组数</span>
+              {groupMode === 'bySize' ? (
+                <>
+                  <Users className="w-5 h-5 text-primary-500 dark:text-primary-400" />
+                  <span className="text-sm text-gray-600 dark:text-gray-300">预计分组数</span>
+                </>
+              ) : (
+                <>
+                  <Hash className="w-5 h-5 text-primary-500 dark:text-primary-400" />
+                  <span className="text-sm text-gray-600 dark:text-gray-300">预计每组人数</span>
+                </>
+              )}
             </div>
             <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-              {groupCount} <span className="text-sm font-normal text-gray-500 dark:text-gray-400">组</span>
+              {groupMode === 'bySize' ? computedGroupCount : computedGroupSize}
+              <span className="text-sm font-normal text-gray-500 dark:text-gray-400">
+                {groupMode === 'bySize' ? ' 组' : ' 人/组'}
+              </span>
             </span>
           </div>
-          {totalMembers > 0 && groupSize > 0 && totalMembers % groupSize !== 0 && (
+          {totalMembers > 0 && computedGroupSize > 0 && totalMembers % computedGroupSize !== 0 && (
             <p className="mt-2 text-xs text-primary-500 dark:text-primary-400">
-              最后一组 {totalMembers % groupSize} 人
+              最后一组 {totalMembers % computedGroupSize} 人
             </p>
           )}
         </div>
