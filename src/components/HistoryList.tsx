@@ -1,16 +1,19 @@
 import { useState, useMemo } from 'react';
-import { History, ChevronDown, ChevronUp, Trash2, Calendar, Users, Search, X } from 'lucide-react';
+import { History, ChevronDown, ChevronUp, Trash2, Calendar, Users, Search, X, Settings, CheckSquare, Square } from 'lucide-react';
 import type { GroupResult } from '@/types';
 
 interface HistoryListProps {
   history: GroupResult[];
   onDelete: (id: string) => void;
+  onDeleteBatch: (ids: string[]) => void;
   onClearAll: () => void;
 }
 
-export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps) {
+export function HistoryList({ history, onDelete, onDeleteBatch, onClearAll }: HistoryListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isManageMode, setIsManageMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const toggleExpand = (id: string) => {
     setExpandedId(prev => prev === id ? null : id);
@@ -29,6 +32,43 @@ export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps)
   const clearSearch = () => {
     setSearchQuery('');
   };
+
+  const toggleManageMode = () => {
+    setIsManageMode(prev => !prev);
+    setSelectedIds(new Set());
+  };
+
+  const toggleSelectItem = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredHistory.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredHistory.map(item => item.id)));
+    }
+  };
+
+  const handleDeleteSelected = () => {
+    if (selectedIds.size === 0) return;
+    if (confirm(`确定要删除选中的 ${selectedIds.size} 条记录吗？`)) {
+      onDeleteBatch(Array.from(selectedIds));
+      setSelectedIds(new Set());
+      setIsManageMode(false);
+    }
+  };
+
+  const isAllSelected = filteredHistory.length > 0 && selectedIds.size === filteredHistory.length;
+  const isIndeterminate = selectedIds.size > 0 && selectedIds.size < filteredHistory.length;
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -54,16 +94,70 @@ export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps)
             </p>
           </div>
         </div>
-        {history.length > 0 && !searchQuery.trim() && (
-          <button
-            onClick={onClearAll}
-            className="text-sm text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors flex items-center gap-1"
-          >
-            <Trash2 className="w-4 h-4" />
-            清空全部
-          </button>
+        {history.length > 0 && (
+          <div className="flex items-center gap-2">
+            {!isManageMode ? (
+              <>
+                <button
+                  onClick={toggleManageMode}
+                  className="text-sm text-gray-400 dark:text-gray-500 hover:text-primary-500 dark:hover:text-primary-400 transition-colors flex items-center gap-1"
+                >
+                  <Settings className="w-4 h-4" />
+                  管理
+                </button>
+                {!searchQuery.trim() && (
+                  <button
+                    onClick={onClearAll}
+                    className="text-sm text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors flex items-center gap-1"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    清空全部
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                onClick={toggleManageMode}
+                className="text-sm text-primary-500 dark:text-primary-400 font-medium"
+              >
+                取消
+              </button>
+            )}
+          </div>
         )}
       </div>
+
+      {isManageMode && history.length > 0 && (
+        <div className="flex items-center justify-between mb-4 px-1">
+          <button
+            onClick={toggleSelectAll}
+            className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 hover:text-primary-500 dark:hover:text-primary-400 transition-colors"
+          >
+            {isAllSelected ? (
+              <CheckSquare className="w-5 h-5 text-primary-500 dark:text-primary-400" />
+            ) : isIndeterminate ? (
+              <div className="w-5 h-5 border-2 border-gray-300 dark:border-gray-600 rounded flex items-center justify-center">
+                <div className="w-2.5 h-0.5 bg-gray-400 dark:bg-gray-500 rounded-sm" />
+              </div>
+            ) : (
+              <Square className="w-5 h-5 text-gray-300 dark:text-gray-600" />
+            )}
+            全选
+          </button>
+          <button
+            onClick={handleDeleteSelected}
+            disabled={selectedIds.size === 0}
+            className={`text-sm flex items-center gap-1 transition-colors ${
+              selectedIds.size > 0
+                ? 'text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300'
+                : 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+            }`}
+          >
+            <Trash2 className="w-4 h-4" />
+            删除选中 ({selectedIds.size})
+          </button>
+        </div>
+      )}
 
       {history.length > 0 && (
         <div className="relative mb-4">
@@ -107,14 +201,35 @@ export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps)
           {filteredHistory.map((item, index) => (
             <div
               key={item.id}
-              className="border border-gray-100 dark:border-gray-700/50 rounded-xl overflow-hidden hover:border-gray-200 dark:hover:border-gray-600/50 transition-colors"
+              className={`border rounded-xl overflow-hidden transition-colors ${
+                selectedIds.has(item.id)
+                  ? 'border-primary-300 dark:border-primary-600 bg-primary-50/50 dark:bg-primary-900/20'
+                  : 'border-gray-100 dark:border-gray-700/50 hover:border-gray-200 dark:hover:border-gray-600/50'
+              }`}
               style={{ animationDelay: `${index * 50}ms` }}
             >
               <div
-                className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                onClick={() => toggleExpand(item.id)}
+                className={`flex items-center justify-between p-4 transition-colors ${
+                  isManageMode ? '' : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30'
+                }`}
+                onClick={() => !isManageMode && toggleExpand(item.id)}
               >
                 <div className="flex items-center gap-3">
+                  {isManageMode && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSelectItem(item.id);
+                      }}
+                      className="flex-shrink-0"
+                    >
+                      {selectedIds.has(item.id) ? (
+                        <CheckSquare className="w-5 h-5 text-primary-500 dark:text-primary-400" />
+                      ) : (
+                        <Square className="w-5 h-5 text-gray-300 dark:text-gray-600" />
+                      )}
+                    </button>
+                  )}
                   <div className="w-10 h-10 bg-gradient-to-br from-primary-100 to-orange-100 dark:from-primary-900/30 dark:to-orange-900/30 rounded-lg flex items-center justify-center">
                     <Users className="w-5 h-5 text-primary-500 dark:text-primary-400" />
                   </div>
@@ -129,19 +244,23 @@ export function HistoryList({ history, onDelete, onClearAll }: HistoryListProps)
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete(item.id);
-                    }}
-                    className="p-2 text-gray-300 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                  {expandedId === item.id ? (
-                    <ChevronUp className="w-5 h-5 text-gray-400 dark:text-gray-500" />
-                  ) : (
-                    <ChevronDown className="w-5 h-5 text-gray-400 dark:text-gray-500" />
+                  {!isManageMode && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(item.id);
+                      }}
+                      className="p-2 text-gray-300 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                  {!isManageMode && (
+                    expandedId === item.id ? (
+                      <ChevronUp className="w-5 h-5 text-gray-400 dark:text-gray-500" />
+                    ) : (
+                      <ChevronDown className="w-5 h-5 text-gray-400 dark:text-gray-500" />
+                    )
                   )}
                 </div>
               </div>

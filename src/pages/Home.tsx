@@ -9,7 +9,7 @@ import { HistoryList } from '@/components/HistoryList';
 import { DrawAnimation } from '@/components/DrawAnimation';
 import { SoundToggle } from '@/components/SoundToggle';
 import { parseNames, groupMembersWithConstraints, checkConstraintsFeasibility, generateMultipleRounds } from '@/utils/grouping';
-import { getHistory, addHistoryItem, removeHistoryItem, clearHistory, generateId } from '@/utils/storage';
+import { getHistory, addHistoryItem, removeHistoryItem, removeHistoryItems, clearHistory, generateId } from '@/utils/storage';
 import { decodeShareUrl, clearShareParam } from '@/utils/share';
 import { useTheme } from '@/hooks/useTheme';
 import type { GroupResult, Constraints, MultiRoundResult, DrawMode } from '@/types';
@@ -199,6 +199,11 @@ export default function Home() {
     setHistory(updated);
   };
 
+  const handleDeleteHistoryBatch = (ids: string[]) => {
+    const updated = removeHistoryItems(ids);
+    setHistory(updated);
+  };
+
   const handleClearHistory = () => {
     if (confirm('确定要清空所有历史记录吗？')) {
       clearHistory();
@@ -322,6 +327,7 @@ export default function Home() {
             <HistoryList
               history={history}
               onDelete={handleDeleteHistory}
+              onDeleteBatch={handleDeleteHistoryBatch}
               onClearAll={handleClearHistory}
             />
           </div>

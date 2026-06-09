@@ -63,6 +63,14 @@ export function removeHistoryItem(id: string): GroupResult[] {
   return updated;
 }
 
+export function removeHistoryItems(ids: string[]): GroupResult[] {
+  const history = getHistory();
+  const idSet = new Set(ids);
+  const updated = history.filter(item => !idSet.has(item.id));
+  saveHistory(updated);
+  return updated;
+}
+
 export function clearHistory(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
