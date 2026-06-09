@@ -94,6 +94,15 @@ export function updateHistoryItem(updatedItem: GroupResult): GroupResult[] {
   return updated;
 }
 
+export function toggleFavorite(id: string): GroupResult[] {
+  const history = getHistory();
+  const updated = history.map((item) =>
+    item.id === id ? { ...item, isFavorite: !item.isFavorite } : item
+  );
+  saveHistory(updated);
+  return updated;
+}
+
 export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
 }

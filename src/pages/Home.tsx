@@ -9,7 +9,7 @@ import { HistoryList } from '@/components/HistoryList';
 import { DrawAnimation } from '@/components/DrawAnimation';
 import { SoundToggle } from '@/components/SoundToggle';
 import { parseNames, groupMembersWithConstraints, checkConstraintsFeasibility, generateMultipleRounds } from '@/utils/grouping';
-import { getHistory, addHistoryItem, removeHistoryItem, removeHistoryItems, clearHistory, generateId, updateHistoryItem } from '@/utils/storage';
+import { getHistory, addHistoryItem, removeHistoryItem, removeHistoryItems, clearHistory, generateId, updateHistoryItem, toggleFavorite } from '@/utils/storage';
 import { decodeShareUrl, clearShareParam } from '@/utils/share';
 import { useTheme } from '@/hooks/useTheme';
 import type { GroupResult, Constraints, MultiRoundResult, DrawMode } from '@/types';
@@ -219,6 +219,11 @@ export default function Home() {
     }
   };
 
+  const handleToggleFavorite = (id: string) => {
+    const updated = toggleFavorite(id);
+    setHistory(updated);
+  };
+
   return (
     <div className={`min-h-screen transition-colors duration-300 ${isDark ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-amber-50'}`}>
       <DrawAnimation
@@ -338,6 +343,7 @@ export default function Home() {
               onDelete={handleDeleteHistory}
               onDeleteBatch={handleDeleteHistoryBatch}
               onClearAll={handleClearHistory}
+              onToggleFavorite={handleToggleFavorite}
             />
           </div>
         </div>

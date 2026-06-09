@@ -5,6 +5,7 @@ export interface GroupResult {
   totalMembers: number;
   groups: string[][];
   groupNames?: string[];
+  isFavorite?: boolean;
 }
 
 export interface MultiRoundResult {

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { History, ChevronDown, ChevronUp, Trash2, Calendar, Users, Search, X, Settings, CheckSquare, Square } from 'lucide-react';
+import { History, ChevronDown, ChevronUp, Trash2, Calendar, Users, Search, X, Settings, CheckSquare, Square, Star } from 'lucide-react';
 import type { GroupResult } from '@/types';
 
 interface HistoryListProps {
@@ -7,9 +7,10 @@ interface HistoryListProps {
   onDelete: (id: string) => void;
   onDeleteBatch: (ids: string[]) => void;
   onClearAll: () => void;
+  onToggleFavorite: (id: string) => void;
 }
 
-export function HistoryList({ history, onDelete, onDeleteBatch, onClearAll }: HistoryListProps) {
+export function HistoryList({ history, onDelete, onDeleteBatch, onClearAll, onToggleFavorite }: HistoryListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isManageMode, setIsManageMode] = useState(false);
@@ -26,15 +27,24 @@ export function HistoryList({ history, onDelete, onDeleteBatch, onClearAll }: Hi
     setExpandedId(prev => prev === id ? null : id);
   };
 
+  const sortedHistory = useMemo(() => {
+    const sorted = [...history].sort((a, b) => {
+      if (a.isFavorite && !b.isFavorite) return -1;
+      if (!a.isFavorite && b.isFavorite) return 1;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+    return sorted;
+  }, [history]);
+
   const filteredHistory = useMemo(() => {
-    if (!searchQuery.trim()) return history;
+    if (!searchQuery.trim()) return sortedHistory;
     const query = searchQuery.toLowerCase().trim();
-    return history.filter(item =>
+    return sortedHistory.filter(item =>
       item.groups.some(group =>
         group.some(name => name.toLowerCase().includes(query))
       )
     );
-  }, [history, searchQuery]);
+  }, [sortedHistory, searchQuery]);
 
   const clearSearch = () => {
     setSearchQuery('');
@@ -273,7 +283,10 @@ export function HistoryList({ history, onDelete, onDeleteBatch, onClearAll }: Hi
                     <Users className="w-5 h-5 text-primary-500 dark:text-primary-400" />
                   </div>
                   <div>
-                    <div className="font-medium text-gray-700 dark:text-gray-200">
+                    <div className="font-medium text-gray-700 dark:text-gray-200 flex items-center gap-1">
+                      {item.isFavorite && (
+                        <Star className="w-4 h-4 text-yellow-500 dark:text-yellow-400 fill-current" />
+                      )}
                       {item.groups.length} 组 · {item.totalMembers} 人
                     </div>
                     <div className="text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
@@ -283,6 +296,21 @@ export function HistoryList({ history, onDelete, onDeleteBatch, onClearAll }: Hi
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  {!isManageMode && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleFavorite(item.id);
+                      }}
+                      className={`p-2 rounded-lg transition-colors ${
+                        item.isFavorite
+                          ? 'text-yellow-500 dark:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20'
+                          : 'text-gray-300 dark:text-gray-600 hover:text-yellow-500 dark:hover:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20'
+                      }`}
+                    >
+                      <Star className={`w-4 h-4 ${item.isFavorite ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                   {!isManageMode && (
                     <button
                       onClick={(e) => {
