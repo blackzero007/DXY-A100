@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Shuffle, Sun, Moon, X, Share2 } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Shuffle, Sun, Moon, X, Share2, HelpCircle, Keyboard, Check } from 'lucide-react';
 import { NameInput } from '@/components/NameInput';
 import { GroupSettings, AnimationSpeed } from '@/components/GroupSettings';
 import { ConstraintSettings } from '@/components/ConstraintSettings';
@@ -38,6 +38,8 @@ export default function Home() {
   const [isFromShare, setIsFromShare] = useState(false);
   const [checkInMode, setCheckInMode] = useState(false);
   const [checkedInMembers, setCheckedInMembers] = useState<string[]>([]);
+  const [showShortcutPanel, setShowShortcutPanel] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setHistory(getHistory());
@@ -169,7 +171,7 @@ export default function Home() {
     }
   };
 
-  const handleStartDraw = () => {
+  const handleStartDraw = useCallback(() => {
     if (activeMembers.length < 2 || groupSize < 1) return;
 
     const feasibility = checkConstraintsFeasibility(activeMembers, groupSize, activeConstraints);
@@ -203,7 +205,7 @@ export default function Home() {
       setCurrentResult(null);
       setIsMultiSaved(false);
     }
-  };
+  }, [activeMembers, groupSize, activeConstraints, drawMode, roundCount]);
 
   const handleDrawComplete = () => {
     const result: GroupResult = {
@@ -218,15 +220,15 @@ export default function Home() {
     setIsCurrentSaved(false);
   };
 
-  const handleSave = () => {
+  const handleSave = useCallback(() => {
     if (!currentResult || isCurrentSaved) return;
 
     const updated = addHistoryItem(currentResult);
     setHistory(updated);
     setIsCurrentSaved(true);
-  };
+  }, [currentResult, isCurrentSaved]);
 
-  const handleSaveMulti = () => {
+  const handleSaveMulti = useCallback(() => {
     if (!multiRoundResult || isMultiSaved) return;
 
     multiRoundResult.rounds.forEach(round => {
@@ -234,7 +236,7 @@ export default function Home() {
     });
     setHistory(getHistory());
     setIsMultiSaved(true);
-  };
+  }, [multiRoundResult, isMultiSaved]);
 
   const handleDeleteHistory = (id: string) => {
     const updated = removeHistoryItem(id);
@@ -265,6 +267,99 @@ export default function Home() {
     const updated = toggleFavorite(id);
     setHistory(updated);
   };
+
+  const getGroupName = (result: GroupResult, groupIndex: number): string => {
+    if (result?.groupNames?.[groupIndex]) {
+      return result.groupNames[groupIndex];
+    }
+    return `第 ${groupIndex + 1} 组`;
+  };
+
+  const handleCopyResult = useCallback(async () => {
+    if (drawMode === 'single' && currentResult) {
+      const text = currentResult.groups
+        .map((group, index) => `${getGroupName(currentResult, index)}：${group.join('、')}`)
+        .join('\n');
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else if (drawMode === 'multi' && multiRoundResult) {
+      const text = multiRoundResult.rounds
+        .map((round, roundIndex) => {
+          const groupsText = round.groups
+            .map((group, groupIndex) => `  ${getGroupName(round, groupIndex)}：${group.join('、')}`)
+            .join('\n');
+          return `【第${roundIndex + 1}轮】\n${groupsText}`;
+        })
+        .join('\n\n');
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  }, [drawMode, currentResult, multiRoundResult]);
+
+  const handleClearNames = useCallback(() => {
+    if (nameInput && confirm('确定要清空所有名单吗？')) {
+      setNameInput('');
+    }
+  }, [nameInput]);
+
+  const handleSaveCurrent = useCallback(() => {
+    if (drawMode === 'single') {
+      handleSave();
+    } else {
+      handleSaveMulti();
+    }
+  }, [drawMode, handleSave, handleSaveMulti]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (showShortcutPanel && e.key === 'Escape') {
+        setShowShortcutPanel(false);
+        return;
+      }
+
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        if (e.ctrlKey && e.key === 'Enter') {
+          e.preventDefault();
+          handleStartDraw();
+        }
+        return;
+      }
+
+      if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        handleStartDraw();
+      }
+
+      if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        handleSaveCurrent();
+      }
+
+      if (e.ctrlKey && e.key === 'c' && !e.shiftKey) {
+        if (currentResult || multiRoundResult) {
+          e.preventDefault();
+          handleCopyResult();
+        }
+      }
+
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        handleClearNames();
+      }
+
+      if (e.key === '?' && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
+        if (!(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
+          e.preventDefault();
+          setShowShortcutPanel(true);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleStartDraw, handleSaveCurrent, handleCopyResult, handleClearNames, showShortcutPanel, currentResult, multiRoundResult]);
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${isDark ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-amber-50'}`}>
@@ -401,6 +496,182 @@ export default function Home() {
           <p>🎲 抽签分组工具 · 让分组更有趣</p>
         </div>
       </footer>
+
+      <button
+        onClick={() => setShowShortcutPanel(true)}
+        className={`fixed bottom-6 right-6 w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 hover:scale-110 ${
+          isDark
+            ? 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+            : 'bg-white hover:bg-gray-50 text-gray-600 border border-gray-200'
+        }`}
+        aria-label="快捷键帮助"
+      >
+        <HelpCircle className="w-6 h-6" />
+      </button>
+
+      {copied && (
+        <div className="fixed bottom-20 right-6 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 animate-fade-in-up z-50">
+          <Check className="w-4 h-4" />
+          <span className="text-sm">已复制到剪贴板</span>
+        </div>
+      )}
+
+      {showShortcutPanel && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setShowShortcutPanel(false)}
+        >
+          <div
+            className={`w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-fade-in-up ${
+              isDark ? 'bg-gray-800' : 'bg-white'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`flex items-center justify-between p-6 border-b ${isDark ? 'border-gray-700' : 'border-gray-100'}`}>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-primary-400 to-primary-600 rounded-xl flex items-center justify-center">
+                  <Keyboard className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h2 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>
+                    快捷键
+                  </h2>
+                  <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                    提高操作效率
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowShortcutPanel(false)}
+                className={`p-2 rounded-lg transition-colors ${
+                  isDark
+                    ? 'hover:bg-gray-700 text-gray-400'
+                    : 'hover:bg-gray-100 text-gray-500'
+                }`}
+                aria-label="关闭"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                  开始抽签
+                </span>
+                <div className="flex items-center gap-1">
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    Ctrl
+                  </kbd>
+                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>+</span>
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    Enter
+                  </kbd>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                  保存当前结果
+                </span>
+                <div className="flex items-center gap-1">
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    Ctrl
+                  </kbd>
+                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>+</span>
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    S
+                  </kbd>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                  复制分组结果
+                </span>
+                <div className="flex items-center gap-1">
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    Ctrl
+                  </kbd>
+                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>+</span>
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    C
+                  </kbd>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                  清空名单
+                </span>
+                <div className="flex items-center gap-1">
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    Ctrl
+                  </kbd>
+                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>+</span>
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    Shift
+                  </kbd>
+                  <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>+</span>
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    L
+                  </kbd>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                  显示/关闭快捷键面板
+                </span>
+                <div className="flex items-center gap-1">
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    ?
+                  </kbd>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                  关闭面板
+                </span>
+                <div className="flex items-center gap-1">
+                  <kbd className={`px-2 py-1 text-xs font-mono rounded-md border ${
+                    isDark ? 'bg-gray-700 border-gray-600 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'
+                  }`}>
+                    Esc
+                  </kbd>
+                </div>
+              </div>
+            </div>
+
+            <div className={`px-6 py-4 border-t ${isDark ? 'border-gray-700' : 'border-gray-100'}`}>
+              <p className={`text-xs text-center ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                提示：在输入框中也可以使用 Ctrl+Enter 快速开始抽签
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
