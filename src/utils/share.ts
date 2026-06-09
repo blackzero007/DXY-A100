@@ -37,16 +37,26 @@ function decodeBase64(base64: string): string {
 function isValidGroupResult(obj: unknown): obj is GroupResult {
   if (typeof obj !== 'object' || obj === null) return false;
   const item = obj as Record<string, unknown>;
+  const hasValidGroups =
+    Array.isArray(item.groups) &&
+    item.groups.every(
+      (group: unknown) =>
+        Array.isArray(group) && group.every((name: unknown) => typeof name === 'string')
+    );
+
+  if (!hasValidGroups) return false;
+
+  const hasValidGroupNames =
+    item.groupNames === undefined ||
+    (Array.isArray(item.groupNames) &&
+      item.groupNames.every((name: unknown) => typeof name === 'string'));
+
   return (
     typeof item.id === 'string' &&
     typeof item.createdAt === 'string' &&
     typeof item.groupSize === 'number' &&
     typeof item.totalMembers === 'number' &&
-    Array.isArray(item.groups) &&
-    item.groups.every(
-      (group: unknown) =>
-        Array.isArray(group) && group.every((name: unknown) => typeof name === 'string')
-    )
+    hasValidGroupNames
   );
 }
 

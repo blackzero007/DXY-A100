@@ -4,6 +4,7 @@ export interface GroupResult {
   groupSize: number;
   totalMembers: number;
   groups: string[][];
+  groupNames?: string[];
 }
 
 export interface MultiRoundResult {

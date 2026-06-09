@@ -5,16 +5,26 @@ const STORAGE_KEY = 'draw_history';
 function isValidGroupResult(item: unknown): item is GroupResult {
   if (typeof item !== 'object' || item === null) return false;
   const obj = item as Record<string, unknown>;
+  const hasValidGroups =
+    Array.isArray(obj.groups) &&
+    obj.groups.every(
+      (group: unknown) =>
+        Array.isArray(group) && group.every((name: unknown) => typeof name === 'string')
+    );
+
+  if (!hasValidGroups) return false;
+
+  const hasValidGroupNames =
+    obj.groupNames === undefined ||
+    (Array.isArray(obj.groupNames) &&
+      obj.groupNames.every((name: unknown) => typeof name === 'string'));
+
   return (
     typeof obj.id === 'string' &&
     typeof obj.createdAt === 'string' &&
     typeof obj.groupSize === 'number' &&
     typeof obj.totalMembers === 'number' &&
-    Array.isArray(obj.groups) &&
-    obj.groups.every(
-      (group: unknown) =>
-        Array.isArray(group) && group.every((name: unknown) => typeof name === 'string')
-    )
+    hasValidGroupNames
   );
 }
 
@@ -73,6 +83,15 @@ export function removeHistoryItems(ids: string[]): GroupResult[] {
 
 export function clearHistory(): void {
   localStorage.removeItem(STORAGE_KEY);
+}
+
+export function updateHistoryItem(updatedItem: GroupResult): GroupResult[] {
+  const history = getHistory();
+  const updated = history.map((item) =>
+    item.id === updatedItem.id ? { ...item, ...updatedItem } : item
+  );
+  saveHistory(updated);
+  return updated;
 }
 
 export function generateId(): string {

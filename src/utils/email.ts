@@ -4,6 +4,13 @@ const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID || '';
 const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || '';
 const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || '';
 
+function getGroupName(result: GroupResult, groupIndex: number): string {
+  if (result.groupNames?.[groupIndex]) {
+    return result.groupNames[groupIndex];
+  }
+  return `第 ${groupIndex + 1} 组`;
+}
+
 export function isEmailConfigured(): boolean {
   return !!(EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY);
 }
@@ -19,7 +26,7 @@ export function formatGroupResultToHtml(result: GroupResult): string {
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
             <span style="font-weight:bold;color:#EA580C;font-size:14px;display:flex;align-items:center;gap:8px;">
               <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:#F97316;color:#ffffff;border-radius:50%;font-size:12px;font-weight:bold;">${groupIndex + 1}</span>
-              第 ${groupIndex + 1} 组
+              ${escapeHtml(getGroupName(result, groupIndex))}
             </span>
             <span style="font-size:12px;color:#9CA3AF;">${group.length} 人</span>
           </div>
@@ -70,7 +77,7 @@ export function formatMultiRoundResultToHtml(result: MultiRoundResult): string {
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                 <span style="font-weight:bold;color:#9333EA;font-size:13px;display:flex;align-items:center;gap:6px;">
                   <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:#A855F7;color:#ffffff;border-radius:50%;font-size:11px;font-weight:bold;">${groupIndex + 1}</span>
-                  第 ${groupIndex + 1} 组
+                  ${escapeHtml(getGroupName(round, groupIndex))}
                 </span>
                 <span style="font-size:11px;color:#9CA3AF;">${group.length} 人</span>
               </div>

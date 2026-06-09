@@ -1,5 +1,5 @@
-import { Save, Copy, Check, Users, Image as ImageIcon, Download, Share2, Mail, Shuffle } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { Save, Copy, Check, Users, Image as ImageIcon, Download, Share2, Mail, Shuffle, Edit3, X } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import type { GroupResult } from '@/types';
 import { encodeShareUrl, copyToClipboard } from '@/utils/share';
@@ -11,14 +11,70 @@ interface GroupResultDisplayProps {
   onSave: () => void;
   saved?: boolean;
   onRedraw?: () => void;
+  onUpdate?: (result: GroupResult) => void;
 }
 
-export function GroupResultDisplay({ result, onSave, saved = false, onRedraw }: GroupResultDisplayProps) {
+export function GroupResultDisplay({ result, onSave, saved = false, onRedraw, onUpdate }: GroupResultDisplayProps) {
   const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [editingGroupIndex, setEditingGroupIndex] = useState<number | null>(null);
+  const [editingGroupName, setEditingGroupName] = useState('');
   const posterRef = useRef<HTMLDivElement>(null);
+  const editInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (editingGroupIndex !== null && editInputRef.current) {
+      editInputRef.current.focus();
+      editInputRef.current.select();
+    }
+  }, [editingGroupIndex]);
+
+  const getGroupName = (groupIndex: number): string => {
+    if (result?.groupNames?.[groupIndex]) {
+      return result.groupNames[groupIndex];
+    }
+    return `第 ${groupIndex + 1} 组`;
+  };
+
+  const handleStartEditGroupName = (groupIndex: number) => {
+    setEditingGroupName(getGroupName(groupIndex));
+    setEditingGroupIndex(groupIndex);
+  };
+
+  const handleSaveGroupName = () => {
+    if (editingGroupIndex === null || !result) return;
+
+    const newName = editingGroupName.trim();
+    if (!newName) {
+      setEditingGroupIndex(null);
+      return;
+    }
+
+    const newGroupNames = [...(result.groupNames || [])];
+    newGroupNames[editingGroupIndex] = newName;
+
+    const updatedResult: GroupResult = {
+      ...result,
+      groupNames: newGroupNames,
+    };
+
+    onUpdate?.(updatedResult);
+    setEditingGroupIndex(null);
+  };
+
+  const handleCancelEditGroupName = () => {
+    setEditingGroupIndex(null);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSaveGroupName();
+    } else if (e.key === 'Escape') {
+      handleCancelEditGroupName();
+    }
+  };
 
   if (!result) {
     return (
@@ -42,7 +98,7 @@ export function GroupResultDisplay({ result, onSave, saved = false, onRedraw }: 
 
   const handleCopy = async () => {
     const text = result.groups
-      .map((group, index) => `第${index + 1}组：${group.join('、')}`)
+      .map((group, index) => `${getGroupName(index)}：${group.join('、')}`)
       .join('\n');
     await navigator.clipboard.writeText(text);
     setCopied(true);
@@ -176,12 +232,47 @@ export function GroupResultDisplay({ result, onSave, saved = false, onRedraw }: 
             style={{ animationDelay: `${groupIndex * 100}ms` }}
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-primary-600 dark:text-primary-400 flex items-center gap-2">
-                <span className="w-6 h-6 bg-primary-500 text-white rounded-full flex items-center justify-center text-xs">
-                  {groupIndex + 1}
-                </span>
-                第 {groupIndex + 1} 组
-              </span>
+              {editingGroupIndex === groupIndex ? (
+                <div className="flex items-center gap-2 flex-1">
+                  <span className="w-6 h-6 bg-primary-500 text-white rounded-full flex items-center justify-center text-xs flex-shrink-0">
+                    {groupIndex + 1}
+                  </span>
+                  <input
+                    ref={editInputRef}
+                    type="text"
+                    value={editingGroupName}
+                    onChange={(e) => setEditingGroupName(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    onBlur={handleSaveGroupName}
+                    className="flex-1 px-2 py-1 text-sm font-bold text-primary-600 dark:text-primary-400 bg-white dark:bg-gray-700 border border-primary-300 dark:border-primary-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-400/50 min-w-0"
+                  />
+                  <button
+                    onClick={handleSaveGroupName}
+                    className="p-1 text-green-500 hover:bg-green-100 dark:hover:bg-green-900/30 rounded transition-colors"
+                    title="保存"
+                  >
+                    <Check className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={handleCancelEditGroupName}
+                    className="p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+                    title="取消"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => handleStartEditGroupName(groupIndex)}
+                  className="text-sm font-bold text-primary-600 dark:text-primary-400 flex items-center gap-2 hover:text-primary-700 dark:hover:text-primary-300 transition-colors group"
+                >
+                  <span className="w-6 h-6 bg-primary-500 text-white rounded-full flex items-center justify-center text-xs">
+                    {groupIndex + 1}
+                  </span>
+                  <span>{getGroupName(groupIndex)}</span>
+                  <Edit3 className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </button>
+              )}
               <span className="text-xs text-gray-400 dark:text-gray-500">{group.length} 人</span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -270,7 +361,7 @@ export function GroupResultDisplay({ result, onSave, saved = false, onRedraw }: 
                   <span className="w-6 h-6 bg-primary-500 text-white rounded-full flex items-center justify-center text-xs">
                     {groupIndex + 1}
                   </span>
-                  第 {groupIndex + 1} 组
+                  {getGroupName(groupIndex)}
                 </span>
                 <span className="text-xs text-gray-400">{group.length} 人</span>
               </div>

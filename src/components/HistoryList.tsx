@@ -15,6 +15,13 @@ export function HistoryList({ history, onDelete, onDeleteBatch, onClearAll }: Hi
   const [isManageMode, setIsManageMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
+  const getGroupName = (item: GroupResult, groupIndex: number): string => {
+    if (item.groupNames?.[groupIndex]) {
+      return item.groupNames[groupIndex];
+    }
+    return `第 ${groupIndex + 1} 组`;
+  };
+
   const toggleExpand = (id: string) => {
     setExpandedId(prev => prev === id ? null : id);
   };
@@ -306,7 +313,7 @@ export function HistoryList({ history, onDelete, onDeleteBatch, onClearAll }: Hi
                         className="bg-white dark:bg-gray-800/50 rounded-lg p-3 border border-gray-100 dark:border-gray-700/30 transition-colors duration-300"
                       >
                         <div className="text-xs font-bold text-primary-500 dark:text-primary-400 mb-2">
-                          第 {groupIndex + 1} 组 ({group.length}人)
+                          {getGroupName(item, groupIndex)} ({group.length}人)
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {group.map((name, nameIndex) => (

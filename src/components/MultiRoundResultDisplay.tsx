@@ -30,9 +30,16 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false, onRedra
 
   const currentRound = result.rounds[activeTab];
 
+  const getGroupName = (round: typeof currentRound, groupIndex: number): string => {
+    if (round?.groupNames?.[groupIndex]) {
+      return round.groupNames[groupIndex];
+    }
+    return `第 ${groupIndex + 1} 组`;
+  };
+
   const handleCopyCurrent = async () => {
     const text = currentRound.groups
-      .map((group, index) => `第${index + 1}组：${group.join('、')}`)
+      .map((group, index) => `${getGroupName(currentRound, index)}：${group.join('、')}`)
       .join('\n');
     await navigator.clipboard.writeText(text);
     setCopied(true);
@@ -43,9 +50,9 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false, onRedra
     const text = result.rounds
       .map((round, roundIndex) => {
         const groupsText = round.groups
-          .map((group, groupIndex) => `  第${groupIndex + 1}组：${group.join('、')}`)
+          .map((group, groupIndex) => `  ${getGroupName(round, groupIndex)}：${group.join('、')}`)
           .join('\n');
-        return `【第${roundIndex + 1}轮\n${groupsText}`;
+        return `【第${roundIndex + 1}轮】\n${groupsText}`;
       })
       .join('\n\n');
     await navigator.clipboard.writeText(text);
@@ -84,7 +91,7 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false, onRedra
       const content = result.rounds
         .map((round, roundIndex) => {
           const groupsText = round.groups
-            .map((group, groupIndex) => `第${groupIndex + 1}组：${group.join('、')}`)
+            .map((group, groupIndex) => `${getGroupName(round, groupIndex)}：${group.join('、')}`)
             .join('\n');
           return `========== 第${roundIndex + 1}轮 ==========\n${groupsText}`;
         })
@@ -230,7 +237,7 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false, onRedra
                 <span className="w-6 h-6 bg-purple-500 text-white rounded-full flex items-center justify-center text-xs">
                   {groupIndex + 1}
                 </span>
-                第 {groupIndex + 1} 组
+                {getGroupName(currentRound, groupIndex)}
               </span>
               <span className="text-xs text-gray-400 dark:text-gray-500">{group.length} 人</span>
             </div>
@@ -306,7 +313,7 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false, onRedra
                   <span className="w-6 h-6 bg-purple-500 text-white rounded-full flex items-center justify-center text-xs">
                     {groupIndex + 1}
                   </span>
-                  第 {groupIndex + 1} 组
+                  {getGroupName(currentRound, groupIndex)}
                 </span>
                 <span className="text-xs text-gray-400">{group.length} 人</span>
               </div>
@@ -360,7 +367,7 @@ export function MultiRoundResultDisplay({ result, onSave, saved = false, onRedra
                       <span className="w-6 h-6 bg-purple-500 text-white rounded-full flex items-center justify-center text-xs">
                         {groupIndex + 1}
                       </span>
-                      第 {groupIndex + 1} 组
+                      {getGroupName(round, groupIndex)}
                     </span>
                     <span className="text-xs text-gray-400">{group.length} 人</span>
                   </div>
